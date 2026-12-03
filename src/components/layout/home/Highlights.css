@@ -1,0 +1,130 @@
+/* =========================================
+   HIGHLIGHTS SECTION — VARCHASV INDIA
+   Scoped tokens so this drops in safely next
+   to OrganizationSections.module.css without
+   colliding with other global styles.
+========================================= */
+
+.highlights-section {
+  --h-ink: #0b1d45;
+  --h-accent: #123f91;
+  --h-saffron: #f4770b;
+  --h-saffron-tint: #fff3e8;
+  --h-slate: #5b6b85;
+  --h-line: #e4e9f2;
+  --h-mist: #f5f7fb;
+  --h-paper: #ffffff;
+  --h-font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --h-ease: cubic-bezier(0.4, 0, 0.2, 1);
+
+  padding: 96px 0;
+  background: var(--h-mist);
+}
+
+.highlight-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px;
+  margin-top: 48px;
+}
+
+.highlight-card {
+  position: relative;
+  min-width: 0;
+  padding: 30px 24px 26px;
+  background: var(--h-paper);
+  border: 1px solid var(--h-line);
+  border-radius: 14px;
+  overflow: hidden;
+  transition: transform 0.3s var(--h-ease), box-shadow 0.3s var(--h-ease),
+    border-color 0.3s var(--h-ease);
+}
+
+.highlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 3px;
+  background: var(--h-saffron);
+  transition: width 0.3s var(--h-ease);
+}
+
+.highlight-card:hover {
+  transform: translateY(-6px);
+  border-color: #f2c18e;
+  box-shadow: 0 16px 36px rgba(11, 29, 69, 0.1);
+}
+
+.highlight-card:hover::before {
+  width: 100%;
+}
+
+.highlight-icon {
+  display: flex;
+  width: 54px;
+  height: 54px;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+  border-radius: 14px;
+  color: var(--h-saffron);
+  background: var(--h-saffron-tint);
+  transition: color 0.3s var(--h-ease), background 0.3s var(--h-ease),
+    transform 0.3s var(--h-ease);
+}
+
+.highlight-card:hover .highlight-icon {
+  color: var(--h-paper);
+  background: var(--h-saffron);
+  transform: rotate(-5deg);
+}
+
+.highlight-card h3 {
+  margin: 0 0 10px;
+  color: var(--h-ink);
+  font-family: var(--h-font-display);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.highlight-card p {
+  margin: 0;
+  color: var(--h-slate);
+  font-size: 13.5px;
+  line-height: 1.75;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 1024px) {
+  .highlight-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .highlights-section {
+    padding: 64px 0;
+  }
+
+  .highlight-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin-top: 34px;
+  }
+
+  .highlight-card {
+    padding: 24px 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .highlight-card,
+  .highlight-icon {
+    transition: none;
+  }
+}
