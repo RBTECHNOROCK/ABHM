@@ -9,6 +9,13 @@ import WhatsAppWidget from "@/components/layout/home/WhatsAppWidget";
 export const metadata: Metadata = {
   title: "अखिल भारतीय हिन्दू महासभा",
   description: "राष्ट्र सेवा, समाज सेवा और संगठन की शक्ति — अखिल भारतीय हिन्दू महासभा",
+  
+  // ADDED: Favicon configuration
+  icons: {
+    icon: "/images/favicon_io/favicon.ico",      // Standard browser tab icon
+    shortcut: "/images/favicon_io/favicon.ico",  // Older browsers
+    apple: "/images/favicon_io/favicon.png",     // Apple devices (iPhone/iPad home screen)
+  },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -27,7 +34,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <Footer />
           </HideOnAdmin>
 
-          {/* 2. Place the WhatsApp Widget here, wrapped in HideOnAdmin */}
           <HideOnAdmin>
             <WhatsAppWidget />
           </HideOnAdmin>

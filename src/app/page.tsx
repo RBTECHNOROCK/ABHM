@@ -7,6 +7,7 @@ import { JoinStrip } from "@/components/layout/home/JoinStrip";
 import { GallerySection } from "@/components/layout/home/GallerySection";
 import { ContactStrip } from "@/components/layout/home/ContactStrip";
 import OrganizationSections from "@/components/layout/home/OrganizationSections";
+import { MembershipFee } from "@/components/layout/home/MembershipFee"; // <-- Import added
 
 export default function HomePage() {
   return (
@@ -17,6 +18,10 @@ export default function HomePage() {
       <Highlights />
       <UpdatesSection />
       <OrganizationSections />
+      
+      {/* NEW SECTION PLACED HERE */}
+      <MembershipFee /> 
+      
       <JoinStrip />
       <GallerySection />
       <ContactStrip />

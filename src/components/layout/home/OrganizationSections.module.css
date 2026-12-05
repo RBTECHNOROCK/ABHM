@@ -1,21 +1,15 @@
 /* =========================================
    ORGANIZATION SECTIONS — VARCHASV INDIA
-   Refreshed design + optimized CSS
-   =========================================
-
-   Fonts assumed (fall back gracefully if not loaded):
-   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,650;1,9..144,500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 ========================================= */
 
 .wrapper {
-  --ink: #0b1d45;        /* primary heading / dark navy */
+  --ink: #0b1d45;
   --ink-soft: #2a3b63;
-  --accent: #123f91;     /* links, secondary blue */
-  --saffron: #f4770b;    /* primary brand accent */
+  --accent: #123f91;
+  --saffron: #f4770b;
   --saffron-tint: #fff3e8;
   --saffron-deep: #b75c08;
-  --leaf: #0d6b4f;       /* used sparingly — tricolor nod on connectors/dividers */
-  --slate: #5b6b85;      /* body copy */
+  --slate: #5b6b85;
   --slate-soft: #8592a8;
   --line: #e4e9f2;
   --mist: #f5f7fb;
@@ -23,13 +17,9 @@
 
   --font-display: "Fraunces", Georgia, "Times New Roman", serif;
   --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
-
-  --radius-sm: 10px;
-  --radius-md: 15px;
-  --radius-lg: 20px;
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
   --shadow-sm: 0 5px 20px rgba(11, 29, 69, 0.05);
   --shadow-md: 0 16px 36px rgba(11, 29, 69, 0.1);
-  --ease: cubic-bezier(0.4, 0, 0.2, 1);
 
   width: 100%;
   overflow: hidden;
@@ -43,54 +33,54 @@
 }
 
 /* =========================================
-   SECTION HEADINGS — left-aligned, editorial
+   SECTION HEADINGS (RESTORED TO LARGE SIZE)
 ========================================= */
-
 .heading {
-  max-width: 620px;
-  margin: 0 0 50px;
+  margin-bottom: 40px;
+  max-width: 800px;
 }
 
 .eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 14px;
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
   color: var(--saffron-deep);
-  font-size: 13px;
-  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
 }
 
-.eyebrow::before {
-  content: "";
-  width: 18px;
-  height: 2px;
-  background: var(--saffron);
-  border-radius: 2px;
-}
-
-.heading h2 {
-  margin: 0 0 14px;
+/* This is the large size you requested */
+.title {
+  font-size: 36px;
+  font-weight: 800;
   color: var(--ink);
-  font-family: var(--font-display);
-  font-size: clamp(28px, 3.6vw, 40px);
-  font-weight: 650;
-  letter-spacing: -0.3px;
-  line-height: 1.15;
+  margin: 0 0 12px 0;
+  line-height: 1.2;
+  position: relative;
+  font-family: 'Noto Sans Devanagari', var(--font-display), sans-serif; /* Fallback to Noto for better Hindi */
 }
 
-.heading p {
-  margin: 0;
-  max-width: 54ch;
+.title::after {
+  content: "";
+  display: block;
+  width: 48px;
+  height: 3px;
+  background: var(--saffron);
+  border-radius: 3px;
+  margin-top: 16px;
+}
+
+.subtitle {
+  font-size: 16px;
   color: var(--slate);
-  font-size: 15.5px;
-  line-height: 1.75;
+  line-height: 1.6;
+  margin: 0;
 }
 
 /* =========================================
-   SECTION 1 — ORGANIZATIONAL STRUCTURE
+   SECTION 1: Structure
 ========================================= */
-
 .sectionStructure {
   padding: 100px 0 96px;
   background: var(--paper);
@@ -99,7 +89,7 @@
 .grid4 {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 22px;
+  gap: 24px;
 }
 
 .structureCard {
@@ -108,10 +98,9 @@
   padding: 32px 26px 28px;
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border-radius: 15px;
   overflow: hidden;
-  transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease),
-    border-color 0.3s var(--ease);
+  transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease), border-color 0.3s var(--ease);
 }
 
 .structureCard::before {
@@ -144,8 +133,7 @@
   border-radius: 14px;
   color: var(--saffron);
   background: var(--saffron-tint);
-  transition: color 0.3s var(--ease), background 0.3s var(--ease),
-    transform 0.3s var(--ease);
+  transition: color 0.3s var(--ease), background 0.3s var(--ease), transform 0.3s var(--ease);
 }
 
 .structureCard:hover .iconCircle {
@@ -186,254 +174,33 @@
 }
 
 /* =========================================
-   NEW — DEPARTMENT BANNER CARD
-   Image-led variant of .structureCard, for
-   departments/wings that have a cover photo
-   instead of (or alongside) an icon.
+   SECTION 2: Members
 ========================================= */
-
-.deptBanner {
-  position: relative;
-  min-width: 0;
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  background: var(--ink);
-  isolation: isolate;
-  transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease);
-}
-
-.deptBanner:hover {
-  transform: translateY(-6px);
-  box-shadow: var(--shadow-md);
-}
-
-.deptBannerImage {
-  display: block;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  transition: transform 0.5s var(--ease);
-}
-
-.deptBanner:hover .deptBannerImage {
-  transform: scale(1.05);
-}
-
-.deptBannerOverlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    180deg,
-    rgba(11, 29, 69, 0) 35%,
-    rgba(11, 29, 69, 0.92) 100%
-  );
-}
-
-.deptBannerContent {
-  position: absolute;
-  inset: auto 0 0;
-  padding: 20px 22px 22px;
-  color: var(--paper);
-}
-
-.deptBannerContent span {
-  display: block;
-  margin-bottom: 6px;
-  color: #ffc98f;
-  font-size: 11.5px;
-  font-weight: 600;
-}
-
-.deptBannerContent h3 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 19px;
-  font-weight: 600;
-}
-
-/* =========================================
-   NEW — ORGANIZATIONAL HIERARCHY (ORG CHART)
-   A photo-based tree view: tiers of leadership
-   connected by lines, for showing reporting
-   structure rather than a flat grid.
-========================================= */
-
-.sectionOrgChart {
-  position: relative;
-  padding: 96px 0;
-  background: var(--mist);
-}
-
-.orgChart {
-  display: flex;
-  flex-direction: column;
-  gap: 48px;
-}
-
-.orgChartTier {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.orgChartTierLabel {
-  margin-bottom: 22px;
-  color: var(--slate-soft);
-  font-size: 12.5px;
-  font-weight: 600;
-}
-
-.orgChartRow {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 40px;
-}
-
-/* connector line from a tier down to the next */
-.orgChartTier:not(:last-child)::after {
-  content: "";
-  width: 2px;
-  height: 32px;
-  margin-top: 22px;
-  background: var(--line);
-}
-
-/* horizontal rule linking siblings within a crowded row */
-.orgChartRow[data-linked="true"]::before {
-  content: "";
-  position: absolute;
-  top: -22px;
-  left: 12%;
-  right: 12%;
-  height: 2px;
-  background: var(--line);
-}
-
-.orgChartNode {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 150px;
-  text-align: center;
-}
-
-.orgChartAvatar {
-  position: relative;
-  width: 86px;
-  height: 86px;
-  margin-bottom: 14px;
-  overflow: hidden;
-  border: 4px solid var(--paper);
-  border-radius: 50%;
-  background: #edf2fa;
-  box-shadow: 0 0 0 1px var(--line), var(--shadow-sm);
-}
-
-.orgChartAvatar img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.orgChartTier[data-rank="1"] .orgChartAvatar {
-  width: 108px;
-  height: 108px;
-  box-shadow: 0 0 0 1px var(--line), 0 0 0 5px var(--saffron-tint),
-    var(--shadow-sm);
-}
-
-.orgChartName {
-  color: var(--ink);
-  font-size: 13.5px;
-  font-weight: 700;
-  line-height: 1.4;
-}
-
-.orgChartRole {
-  margin-top: 3px;
-  color: var(--slate);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-/* =========================================
-   SECTION 2 — MEMBERS
-========================================= */
-
 .sectionMembers {
   position: relative;
   padding: 100px 0 108px;
   background: var(--mist);
 }
 
-.sectionMembers::before,
-.sectionMembers::after {
-  content: "";
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.sectionMembers::before {
-  top: 0;
-  right: -140px;
-  width: 380px;
-  height: 380px;
-  background: rgba(18, 63, 145, 0.035);
-}
-
-.sectionMembers::after {
-  bottom: 0;
-  left: -160px;
-  width: 350px;
-  height: 350px;
-  background: rgba(244, 119, 11, 0.035);
-}
-
-.sectionMembers .container {
-  position: relative;
-  z-index: 1;
-}
-
-/* =========================================
-   FILTER BAR
-========================================= */
-
+/* Filter Bar */
 .filterBar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
   padding: 16px;
-  margin-bottom: 20px;
+  margin-bottom: 32px;
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border-radius: 15px;
   box-shadow: var(--shadow-sm);
 }
 
-.filters {
-  display: flex;
-  align-items: center;
-  flex: 1;
-  gap: 12px;
-  min-width: 0;
-}
-
-.select,
-.searchBox {
+.select {
   height: 46px;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 9px;
-  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
-}
-
-.select {
   min-width: 155px;
   padding: 0 14px;
   color: var(--ink);
@@ -441,41 +208,6 @@
   font-weight: 600;
   outline: none;
   cursor: pointer;
-}
-
-.select:focus,
-.searchBox:focus-within {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(18, 63, 145, 0.08);
-}
-
-.searchBox {
-  display: flex;
-  align-items: center;
-  flex: 1;
-  min-width: 180px;
-  padding: 0 14px;
-  gap: 10px;
-}
-
-.searchIcon {
-  flex-shrink: 0;
-  color: #94a3b8;
-}
-
-.searchBox input {
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  color: var(--ink);
-  font-size: 13px;
-  border: none;
-  outline: none;
-  background: transparent;
-}
-
-.searchBox input::placeholder {
-  color: #94a3b8;
 }
 
 .primaryBtn {
@@ -494,8 +226,7 @@
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
-  transition: background 0.25s var(--ease), border-color 0.25s var(--ease),
-    transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
+  transition: all 0.25s var(--ease);
 }
 
 .primaryBtn:hover {
@@ -505,38 +236,7 @@
   box-shadow: 0 8px 20px rgba(244, 119, 11, 0.2);
 }
 
-/* =========================================
-   MEMBER COUNT
-========================================= */
-
-.memberCount {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 22px 0 18px;
-  color: var(--slate);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.memberCount::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  background: var(--saffron);
-  border-radius: 50%;
-}
-
-/* =========================================
-   MEMBER GRID + PROFILE CARD
-========================================= */
-
-.grid3 {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
-}
-
+/* --- EXACT CARD DESIGN --- */
 .officerCard {
   position: relative;
   display: flex;
@@ -548,8 +248,7 @@
   border: 1px solid var(--line);
   border-radius: 14px;
   overflow: hidden;
-  transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease),
-    border-color 0.3s var(--ease);
+  transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease), border-color 0.3s var(--ease);
 }
 
 .officerCard::before {
@@ -592,8 +291,7 @@
   background: #edf2fa;
   border: 3px solid var(--paper);
   border-radius: 50%;
-  box-shadow: 0 0 0 1px var(--line), 0 0 0 4px var(--saffron-tint),
-    0 6px 16px rgba(11, 29, 69, 0.1);
+  box-shadow: 0 0 0 1px var(--line), 0 0 0 4px var(--saffron-tint), 0 6px 16px rgba(11, 29, 69, 0.1);
 }
 
 .memberPhoto {
@@ -615,13 +313,16 @@
   flex: 1;
 }
 
+.badgeWrapper {
+  margin-bottom: 9px;
+}
+
 .memberLevel {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
   padding: 4px 10px;
-  margin-bottom: 9px;
   color: var(--saffron-deep);
   background: var(--saffron-tint);
   border-radius: 30px;
@@ -633,7 +334,7 @@
   max-width: 100%;
   margin: 0 0 4px;
   color: var(--ink);
-  font-family: var(--font-display);
+  font-family: var(--font-display); /* Serif font from your CSS */
   font-size: 15px;
   font-weight: 600;
   line-height: 1.35;
@@ -665,6 +366,7 @@
   flex-shrink: 0;
 }
 
+/* Dotted Footer */
 .hindiNote {
   display: inline-block;
   width: 100%;
@@ -676,10 +378,7 @@
   font-weight: 500;
 }
 
-/* =========================================
-   EMPTY STATE
-========================================= */
-
+/* Empty State */
 .emptyState {
   grid-column: 1 / -1;
   display: flex;
@@ -691,216 +390,25 @@
   color: var(--slate);
   background: var(--paper);
   border: 1px dashed #cbd5e1;
-  border-radius: var(--radius-md);
-}
-
-.emptyState svg {
-  color: var(--saffron);
-}
-
-.emptyState p {
-  margin: 0;
-  font-size: 14px;
+  border-radius: 15px;
 }
 
 /* =========================================
-   FOOTER NOTE
+   Responsive
 ========================================= */
-
-.footerNote {
-  max-width: 800px;
-  margin: 40px auto 0;
-  padding: 16px 20px;
-  color: var(--slate);
-  background: var(--paper);
-  border-left: 3px solid var(--saffron);
-  border-radius: 5px;
-  font-size: 12px;
-  line-height: 1.8;
-  text-align: center;
-}
-
-.viewAllWrapper {
-  display: flex;
-  justify-content: center;
-  margin-top: 34px;
-}
-
-/* =========================================
-   RESPONSIVE — TABLET
-========================================= */
-
 @media (max-width: 1024px) {
-  .grid4 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .grid3 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .filterBar {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .filters {
-    width: 100%;
-  }
-
-  .filterBar > .primaryBtn {
-    align-self: flex-start;
-  }
-
-  .orgChartRow {
-    gap: 28px;
-  }
-
-  .orgChartNode {
-    width: 120px;
-  }
+  .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filterBar { flex-direction: column; align-items: stretch; }
+  .select { width: 100%; }
+  .primaryBtn { width: 100%; margin-top: 12px; }
 }
-
-/* =========================================
-   RESPONSIVE — MOBILE
-========================================= */
 
 @media (max-width: 640px) {
-  .container {
-    width: calc(100% - 32px);
-  }
-
-  .sectionStructure,
-  .sectionMembers,
-  .sectionOrgChart {
-    padding: 64px 0;
-  }
-
-  .heading h2 {
-    font-size: 28px;
-  }
-
-  .heading p {
-    font-size: 14px;
-  }
-
-  .grid4,
-  .grid3 {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-
-  .structureCard {
-    padding: 24px 22px;
-  }
-
-  .structureCard p {
-    min-height: auto;
-  }
-
-  .deptBannerImage {
-    aspect-ratio: 16 / 10;
-  }
-
-  .orgChart {
-    gap: 36px;
-  }
-
-  .orgChartRow {
-    gap: 24px 18px;
-  }
-
-  .orgChartRow[data-linked="true"]::before {
-    display: none;
-  }
-
-  .orgChartNode {
-    width: 100px;
-  }
-
-  .orgChartAvatar,
-  .orgChartTier[data-rank="1"] .orgChartAvatar {
-    width: 76px;
-    height: 76px;
-  }
-
-  .filters {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .select,
-  .searchBox {
-    width: 100%;
-    min-width: 0;
-  }
-
-  .filterBar {
-    padding: 14px;
-  }
-
-  .filterBar > .primaryBtn {
-    width: 100%;
-  }
-
-  .officerCard {
-    max-width: 430px;
-    width: 100%;
-    margin: 0 auto;
-  }
-
-  .avatarCircle {
-    width: 80px;
-    height: 80px;
-  }
-
-  .officerInfo h3 {
-    font-size: 14.5px;
-  }
-
-  .viewAllWrapper {
-    margin-top: 24px;
-  }
-
-  .viewAllWrapper .primaryBtn {
-    width: 100%;
-  }
-
-  .footerNote {
-    margin-top: 26px;
-    padding: 14px;
-  }
-}
-
-/* =========================================
-   SMALL MOBILE
-========================================= */
-
-@media (max-width: 380px) {
-  .heading h2 {
-    font-size: 25px;
-  }
-
-  .officerCard {
-    padding-left: 18px;
-    padding-right: 18px;
-  }
-}
-
-/* =========================================
-   ACCESSIBILITY
-========================================= */
-
-@media (prefers-reduced-motion: reduce) {
-  .structureCard,
-  .deptBanner,
-  .deptBannerImage,
-  .officerCard,
-  .primaryBtn,
-  .iconCircle,
-  .link,
-  .select,
-  .searchBox {
-    transition: none;
-  }
+  .grid4 { grid-template-columns: 1fr; gap: 16px; }
+  .structureCard { padding: 24px 22px; }
+  .structureCard p { min-height: auto; }
+  .officerCard { max-width: 430px; width: 100%; margin: 0 auto; }
+  .avatarCircle { width: 80px; height: 80px; }
+  .officerInfo h3 { font-size: 14.5px; }
+  .title { font-size: 28px; } /* Slightly smaller on mobile */
 }

@@ -1,47 +1,29 @@
-"use client";
-
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { useLanguage } from "@/components/providers/LanguageProvider";
+import styles from "./SectionTitle.module.css";
 
 interface SectionTitleProps {
   eyebrow: string;
   title: string;
   subtitle?: string;
-  link?: string | { href: string; label: string };
+  link?: string;
 }
 
-export function SectionTitle({
-  eyebrow,
-  title,
-  subtitle,
-  link,
-}: SectionTitleProps) {
-  // Safely extract href + label
-  let href: string | undefined;
-  let label: string = "View All";
-
-  if (typeof link === "string" && link.trim()) {
-    href = link;
-  } else if (
-    link &&
-    typeof link === "object" &&
-    typeof link.href === "string" &&
-    link.href.trim()
-  ) {
-    href = link.href;
-    label = link.label || "View All";
-  }
+export function SectionTitle({ eyebrow, title, subtitle, link }: SectionTitleProps) {
+  const { tr } = useLanguage(); // Assuming you use this for the "View All" translation
 
   return (
-    <div className="section-heading">
-      <div>
-        <span className="section-eyebrow">{eyebrow}</span>
-        <h2>{title}</h2>
-        {subtitle && <p>{subtitle}</p>}
+    <div className={styles.header}>
+      <div className={styles.textGroup}>
+        <span className={styles.eyebrow}>{eyebrow}</span>
+        <h2 className={styles.title}>{title}</h2>
+        {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
       </div>
 
-      {href && (
-        <Link href={href} className="section-link">
-          {label} →
+      {link && (
+        <Link href={link} className={styles.viewAllBtn}>
+          View All <ArrowRight size={16} />
         </Link>
       )}
     </div>

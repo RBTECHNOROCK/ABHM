@@ -8,7 +8,6 @@ import { useLanguage } from "@/components/providers/LanguageProvider";
 import styles from "./Movements.module.css";
 
 export default function MovementsPage() {
-  // Using the global language context from your header
   const { locale, t } = useLanguage();
 
   const uiText = {
@@ -31,7 +30,12 @@ export default function MovementsPage() {
                 {/* Image Banner or Gradient Fallback */}
                 <div className={styles.imageWrapper}>
                   {item.imageUrl ? (
-                    <img src={item.imageUrl} alt={item.title.en} className={styles.image} />
+                    <img 
+                      src={item.imageUrl} 
+                      alt={item.title.en} 
+                      className={styles.image} 
+                      loading="lazy" 
+                    />
                   ) : (
                     <div className={styles.gradientFallback}>
                       <span className={styles.icon}>{item.icon}</span>

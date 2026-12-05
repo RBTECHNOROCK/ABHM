@@ -1,0 +1,62 @@
+/* =========================================
+   CONTACT STRIP
+   ========================================= */
+
+.contact-strip {
+    background: linear-gradient(100deg, #0e2142 0%, #14335a 100%);
+    border-top: 3px solid var(--hero-orange, #ed7010);
+    padding: 22px 0;
+}
+
+.contact-grid {
+    display: grid;
+    gap: 20px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.contact-grid > div {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start; /* Changed from center to flex-start so icon aligns with the title */
+    color: var(--orange, #e94724);
+}
+
+.contact-grid span {
+    display: flex;
+    flex-direction: column;
+    gap: 4px; /* Added a small gap between the title and the description */
+}
+
+.contact-grid strong {
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.contact-grid small {
+    color: #c4d0df;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* =========================================
+   MOBILE RESPONSIVENESS
+   ========================================= */
+
+@media (max-width: 1024px) {
+    .contact-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px;
+    }
+}
+
+@media (max-width: 768px) {
+    .contact-grid {
+        grid-template-columns: 1fr; /* Stacks vertically on mobile */
+        gap: 20px;
+    }
+    
+    .contact-strip {
+        padding: 30px 0;
+    }
+}

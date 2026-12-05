@@ -14,7 +14,7 @@ export const translations = {
     contact: { hi: "संपर्क", en: "Contact" },
     joinUs: { hi: "सदस्य बनें", en: "Join Us" },
     login: { hi: "लॉगिन", en: "Login" },
-    adminLogin: { hi: "एडमिन लॉगिन", en: "Admin Login" },
+    adminLogin: { hi: "लॉगिन", en: "Login" },
     applyMembership: {
       hi: "सदस्यता के लिए आवेदन करें",
       en: "Apply for Membership",
@@ -161,15 +161,15 @@ export const translations = {
   contactStrip: {
     office: { hi: "कार्यालय", en: "Office" },
     officeDesc: {
-      hi: "Central Office - 736/81/6 Tirthankar Jain Nagar, Karala, Delhi 110081, 201304",
+      hi: "केंद्रीय कार्यालय- 736/81/6 तिर्थंकर जैन नगर, कराला, दिल्ली 110081, 201304",
       en: "Central Office - 736/81/6 Tirthankar Jain Nagar, Karala, Delhi 110081, 201304",
     },
     contact: { hi: "संपर्क करें", en: "Contact Us" },
-    contactDesc: { hi: "+91 96546 67173", en: "+91 96546 67173" },
+    contactDesc: { hi: "+91 9410446096", en: "+91 9410446096" },
     email: { hi: "ईमेल", en: "Email" },
     emailDesc: {
-      hi: "jagdishwardasji@gmail.com",
-      en: "jagdishwardasji@gmail.com",
+      hi: "vijaynarayanabhm@gmail.com",
+      en: "vijaynarayanabhm@gmail.com",
     },
   },
 

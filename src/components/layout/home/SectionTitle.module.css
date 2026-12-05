@@ -1,0 +1,104 @@
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end; /* Aligns the button to the bottom of the text */
+  gap: 24px;
+  margin-bottom: 48px;
+  flex-wrap: wrap; /* Ensures it stacks on mobile */
+}
+
+.textGroup {
+  display: flex;
+  flex-direction: column;
+  max-width: 600px;
+}
+
+.eyebrow {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--orange);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+}
+
+.title {
+  font-size: 36px;
+  font-weight: 800;
+  color: var(--navy);
+  margin: 0 0 12px 0;
+  line-height: 1.2;
+  position: relative;
+}
+
+/* The orange underline */
+.title::after {
+  content: "";
+  display: block;
+  width: 48px;
+  height: 3px;
+  background: var(--orange);
+  border-radius: 3px;
+  margin-top: 16px;
+}
+
+.subtitle {
+  font-size: 15px;
+  color: #64748b;
+  margin: 0;
+  line-height: 1.6;
+}
+
+/* The "View All" Button */
+.viewAllBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #ffffff;
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 700;
+  padding: 12px 20px;
+  border-radius: 30px;
+  border: 1px solid var(--line);
+  text-decoration: none;
+  transition: all 0.3s ease;
+  flex-shrink: 0;
+}
+
+.viewAllBtn:hover {
+  background: var(--navy);
+  color: #ffffff;
+  border-color: var(--navy);
+  transform: translateX(4px); /* Subtle movement on hover */
+}
+
+.viewAllBtn svg {
+  transition: transform 0.3s ease;
+}
+
+.viewAllBtn:hover svg {
+  transform: translateX(4px);
+}
+
+/* =========================================
+   MOBILE RESPONSIVENESS
+   ========================================= */
+@media (max-width: 768px) {
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+    margin-bottom: 32px;
+  }
+
+  .title {
+    font-size: 28px;
+  }
+
+  .viewAllBtn {
+    margin-top: 16px;
+    width: 100%;
+    justify-content: center;
+  }
+}

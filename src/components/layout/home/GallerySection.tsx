@@ -2,22 +2,23 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { SectionTitle } from "./SectionTitle";
 import { useLanguage } from "@/components/providers/LanguageProvider";
+import styles from "./GallerySection.module.css";
 
 const gallery = [
-  { key: "dhwaj", imageUrl: "/images/gallary/photo%20(1).jpg", span: "large" },
-  { key: "event", imageUrl: "/images/gallary/photo%20(2).jpg", span: "small" },
-  { key: "awareness", imageUrl: "/images/gallary/photo%20(4).jpg", span: "small" },
-  { key: "seva", imageUrl: "/images/gallary/photo%20(7).jpg", span: "wide" },
+  { key: "dhwaj", imageUrl: "/images/gallery/photo (20).jpeg" },
+  { key: "event", imageUrl: "/images/gallery/photo%20(2).jpg" },
+  { key: "awareness", imageUrl: "/images/gallery/photo%20(4).jpg" },
+  { key: "seva", imageUrl: "/images/gallery/photo%20(7).jpg" },
 ];
 
 export function GallerySection() {
   const { tr } = useLanguage();
 
   return (
-    <section className="gallery-section section-pad">
+    <section className={styles.section}>
       <div className="container">
         <SectionTitle
           eyebrow={tr("gallery.eyebrow")}
@@ -26,38 +27,46 @@ export function GallerySection() {
           link="/gallery"
         />
 
-        <div className="gallery-grid">
+        <div className={styles.track}>
           {gallery.map((item, i) => (
-            <Link
-              href="/gallery"
-              className={`gallery-card gallery-card--${item.span}`}
-              key={item.key}
-              aria-label={tr(`gallery.items.${item.key}`)}
-            >
-              <Image
-                src={item.imageUrl}
-                alt={tr(`gallery.items.${item.key}`)}
-                fill
-                priority={i === 0}
-                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                className="gallery-image"
-              />
-              <div className="gallery-scrim" />
-              <div className="gallery-content">
-                <span className="gallery-index">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <div className="gallery-caption">
-                  <span className="gallery-caption-text">
+            <Link href="/gallery" key={item.key} className={styles.card}>
+              
+              {/* Image (Pushed to the top) */}
+              <div className={styles.imageWrapper}>
+                <Image
+                  src={item.imageUrl}
+                  alt={tr(`gallery.items.${item.key}`)}
+                  fill
+                  priority={i === 0}
+                  sizes="(max-width: 768px) 85vw, 400px"
+                  className={styles.image}
+                />
+              </div>
+              
+              {/* Floating White Content Box */}
+              <div className={styles.content}>
+                <div>
+                  <span className={styles.tag}>{tr("gallery.eyebrow")}</span>
+                  <h3 className={styles.title}>
                     {tr(`gallery.items.${item.key}`)}
-                  </span>
-                  <span className="gallery-arrow" aria-hidden="true">
-                    <ArrowUpRight size={16} strokeWidth={2.2} />
-                  </span>
+                  </h3>
+                </div>
+                
+                <div className={styles.arrowBtn}>
+                  <ArrowUpRight size={20} strokeWidth={2.5} />
                 </div>
               </div>
+
             </Link>
           ))}
+          
+          {/* View All Card */}
+          <Link href="/gallery" className={styles.viewAllCard}>
+            <div className={styles.viewAllIcon}>
+              <ArrowRight size={32} />
+            </div>
+            <span>{tr("gallery.viewAll")}</span>
+          </Link>
         </div>
       </div>
     </section>

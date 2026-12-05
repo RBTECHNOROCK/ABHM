@@ -1,0 +1,233 @@
+/* =========================================
+   MEMBERSHIP FEE SECTION
+========================================= */
+
+.section {
+  padding: 80px 0;
+  background: #f8fafc;
+  font-family: 'Noto Sans Devanagari', 'Inter', sans-serif;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* Header */
+.header {
+  text-align: center;
+  max-width: 700px;
+  margin: 0 auto 48px;
+}
+
+.eyebrow {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--orange, #ea580c);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 12px;
+}
+
+.title {
+  font-size: 36px;
+  font-weight: 800;
+  color: var(--navy, #102746);
+  margin: 0 0 16px;
+  line-height: 1.2;
+}
+
+.subtitle {
+  font-size: 16px;
+  color: #64748b;
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* Grid */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  align-items: center; /* Centers the "Popular" card vertically */
+}
+
+/* Card Base */
+.card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 24px;
+  padding: 40px 32px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+}
+
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 32px rgba(0,0,0,0.06);
+}
+
+/* Highlighted Popular Card */
+.popularCard {
+  border: 2px solid var(--orange, #ea580c);
+  background: #ffffff;
+  padding: 48px 32px; /* Extra padding for emphasis */
+  box-shadow: 0 16px 40px rgba(234, 88, 12, 0.1);
+  z-index: 10;
+}
+
+.popularBadge {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--orange, #ea580c);
+  color: #ffffff;
+  padding: 6px 16px;
+  border-radius: 30px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* Content */
+.planTitle {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--navy, #102746);
+  margin: 0 0 8px;
+}
+
+.planDesc {
+  font-size: 14px;
+  color: #64748b;
+  line-height: 1.6;
+  margin: 0 0 24px;
+  min-height: 44px; /* Keeps prices aligned */
+}
+
+.priceBox {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  margin-bottom: 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px dashed #e2e8f0;
+}
+
+.currency {
+  font-size: 20px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.price {
+  font-size: 48px;
+  font-weight: 800;
+  color: var(--navy, #102746);
+  line-height: 1;
+}
+
+.period {
+  font-size: 14px;
+  font-weight: 600;
+  color: #94a3b8;
+  margin-left: 4px;
+}
+
+.featureList {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1; /* Pushes button to bottom */
+}
+
+.featureList li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.checkIcon {
+  color: var(--orange, #ea580c);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Button */
+.joinBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 14px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  color: var(--navy, #102746);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: all 0.2s;
+}
+
+.popularCard .joinBtn {
+  background: black;
+  color: #ffffff;
+}
+
+.joinBtn:hover {
+  background: var(--navy, #102746);
+  color: #ffffff;
+}
+
+.popularCard .joinBtn:hover {
+  background: #c2410c;
+}
+
+/* =========================================
+   RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 1024px) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .popularCard {
+    padding: 40px 32px;
+  }
+}
+
+@media (max-width: 768px) {
+  .section {
+    padding: 60px 0;
+  }
+  
+  .title {
+    font-size: 28px;
+  }
+  
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+  
+  .planDesc {
+    min-height: auto;
+  }
+}
