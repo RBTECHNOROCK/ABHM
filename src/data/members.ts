@@ -67,7 +67,7 @@ export const members: Member[] = [
     role: { en: "National Patron (Shri Hanuman Garhi, Shri Dham Ayodhya Ji)", hi: "राष्ट्रीय संरक्षक (श्री हनुमान गढ़ी, श्रीधाम अयोध्या जी)" },
     level: { en: "National", hi: "राष्ट्रीय" },
     location: { en: "Ayodhya, Uttar Pradesh", hi: "अयोध्या, उत्तर प्रदेश" },
-    photoUrl: "/images/members/परम%20पूज्य%20श्री%20श्री%201008%20श्री%20महंत%20श्री%20गौरीशंकर%20दास%20जी%20महाराज%20श्री%20हनुमान%20गढ़ी,%20श्रीधाम%20अयोध्या%20जी.jpeg",
+    photoUrl: "/images/members/परम%20पूज्य%20श्री%20श्री%201008%20श्री%20महंत%20श्री%20गौरीशंकर%20दास.jpeg",
   },
   {
     id: "m8",
