@@ -9,6 +9,7 @@ export const translations = {
     members: { hi: "सदस्य", en: "Members" },
     movements: { hi: "आंदोलन / अभियान", en: "Movement / Drive" },
     gallery: { hi: "गैलरी", en: "Gallery" },
+    blog: { hi: "ब्लॉग", en: "Blog" },
     impact: { hi: "हमारा योगदान", en: "Our Impact" },
     donation: { hi: "दान", en: "Donation" },
     contact: { hi: "संपर्क", en: "Contact" },

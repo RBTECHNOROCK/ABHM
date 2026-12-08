@@ -19,7 +19,7 @@ export default function Header() {
   const pathname = usePathname();
   const { locale, setLocale, tr } = useLanguage();
 
-  // ✅ Now using centralized translation keys
+  // ✅ Added Blog link
   const links = [
     { label: tr("nav.home"), href: "/" },
     { label: tr("nav.about"), href: "/about" },
@@ -27,6 +27,7 @@ export default function Header() {
     { label: tr("nav.members"), href: "/members" },
     { label: tr("nav.movements"), href: "/movements" },
     { label: tr("nav.gallery"), href: "/gallery" },
+    { label: tr("nav.blog"), href: "/blog" }, // <-- Added here
     { label: tr("nav.impact"), href: "/impact" },
     { label: tr("nav.donation"), href: "/donation" },
     { label: tr("nav.contact"), href: "/contact" },
@@ -38,7 +39,6 @@ export default function Header() {
   const toggleLanguage = () => setLocale(locale === "hi" ? "en" : "hi");
   const closeMenu = () => setOpen(false);
 
-  // Close mobile menu on route change and on Escape
   useEffect(() => {
     setOpen(false);
   }, [pathname]);

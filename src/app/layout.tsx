@@ -5,6 +5,7 @@ import Footer from "@/components/layout/Footer";
 import HideOnAdmin from "@/components/layout/HideOnAdmin";
 import { LanguageProvider } from "@/components/providers/LanguageProvider";
 import WhatsAppWidget from "@/components/layout/home/WhatsAppWidget";
+import BackButton from "@/components/layout/BackButton";
 
 export const metadata: Metadata = {
   title: "अखिल भारतीय हिन्दू महासभा",
@@ -26,6 +27,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           
           <HideOnAdmin>
             <Header />
+          </HideOnAdmin>
+          
+             {/* ✅ ADDED BACK BUTTON HERE */}
+          <HideOnAdmin>
+            <BackButton />
           </HideOnAdmin>
           
           {children}

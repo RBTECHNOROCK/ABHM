@@ -72,7 +72,7 @@ export default function Footer() {
           
           <p style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "12px", lineHeight: "1.4", fontSize: "12px" }}>
             <Mail size={15} style={{ flexShrink: 0, color: "var(--hero-gold)" }} />
-            <a href="mailto:vijaynarayanabhm@gmail.com" style={{ color: "inherit", textDecoration: "none", wordBreak: "break-all" }}>
+            <a href="mailto:vijaynarayanabhm@gmail.com" style={{ color: "inherit", textDecoration: "none"}}>
               vijaynarayanabhm@gmail.com
             </a>
           </p>

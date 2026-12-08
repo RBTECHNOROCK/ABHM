@@ -28,8 +28,24 @@ export default function OrganizationSections() {
     block: isHindi ? "ब्लॉक" : "Block",
     noResults: isHindi ? "कोई सदस्य नहीं मिला।" : "No members found.",
     viewAll: isHindi ? "सभी सदस्य देखें" : "View All Members",
-    nationalLabel: isHindi ? "राष्ट्रीय पदाधिकारी" : "National Office Bearer",
     verified: isHindi ? "संगठन के पदाधिकारी" : "Organization Office Bearer",
+  };
+
+  // Helper function to get the correct label based on the member's level
+  const getLevelLabel = (memberLevel: string) => {
+    if (isHindi) {
+      if (memberLevel === "National") return "राष्ट्रीय पदाधिकारी";
+      if (memberLevel === "State") return "राज्य पदाधिकारी";
+      if (memberLevel === "District") return "जिला पदाधिकारी";
+      if (memberLevel === "Block") return "ब्लॉक पदाधिकारी";
+      return "पदाधिकारी";
+    } else {
+      if (memberLevel === "National") return "National Office Bearer";
+      if (memberLevel === "State") return "State Office Bearer";
+      if (memberLevel === "District") return "District Office Bearer";
+      if (memberLevel === "Block") return "Block Office Bearer";
+      return "Office Bearer";
+    }
   };
 
   const filteredMembers = useMemo(() => {
@@ -45,7 +61,6 @@ export default function OrganizationSections() {
       <section className={styles.sectionStructure}>
         <div className={styles.container}>
           
-          {/* UPDATED: Using the larger title styles */}
           <div className={styles.heading}>
             <span className={styles.eyebrow}>
               {tr("organization.structure.eyebrow")}
@@ -85,7 +100,6 @@ export default function OrganizationSections() {
       <section className={styles.sectionMembers} id="members">
         <div className={styles.container}>
 
-          {/* UPDATED: Using the larger title styles */}
           <div className={styles.heading}>
             <span className={styles.eyebrow}>
               {tr("organization.members.eyebrow")}
@@ -141,7 +155,8 @@ export default function OrganizationSections() {
                   <div className={styles.badgeWrapper}>
                     <span className={styles.memberLevel}>
                       <ShieldCheck size={12} />
-                      {ui.nationalLabel}
+                      {/* FIX: Uses the helper function to show the correct level */}
+                      {getLevelLabel(member.level.en)}
                     </span>
                   </div>
 

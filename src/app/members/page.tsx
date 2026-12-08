@@ -23,7 +23,6 @@ export default function MembersPage() {
     district: t("जिला", "District"),
     block: t("ब्लॉक", "Block"),
     noResults: t("आपकी खोज से मेल खाता कोई सदस्य नहीं मिला।", "No members found matching your criteria."),
-    note: t("नोट: वास्तविक नाम, फोटो, पद और संपर्क विवरण अधिकृत पुष्टि के बाद ही प्रकाशित करें।", "Note: Actual details should only be published after official verification."),
   };
 
   const filtered = useMemo(() => {
@@ -121,10 +120,6 @@ export default function MembersPage() {
               ))
             )}
           </div>
-
-          <p className={styles.note}>
-            {uiText.note}
-          </p>
         </div>
       </ContentSection>
     </>

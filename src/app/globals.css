@@ -3554,7 +3554,8 @@ textarea {
         padding: 0 16px;
         border: 0;
         border-radius: 999px;
-        background: linear-gradient(135deg, #f47a10, #d75e08);
+        /* background: linear-gradient(135deg, #f47a10, #d75e08); */
+        background: black;
         color: #fff;
         font-size: 14px;
         font-weight: 700;
