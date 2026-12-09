@@ -1,175 +1,162 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import { Search, RefreshCw, AlertCircle, Loader2 } from "lucide-react";
-import PageHeader from "@/components/admin/PageHeader";
-import DataTable from "@/components/admin/DataTable";
+import { useMemo, useState } from "react";
+import { Search, Users, MapPin, ShieldCheck, UserRound, X } from "lucide-react";
+import { PageHero } from "@/components/providers/PageHero";
+import { ContentSection } from "@/components/providers/ContentSection";
+import { useLanguage } from "@/components/providers/LanguageProvider";
+import { members } from "@/data/members";
+import styles from "./Members.module.css";
 
-interface Member {
-  _id: string;
-  membershipNo?: string;
-  fullName: string;
-  state?: string;
-  district?: string;
-  block?: string;
-  membershipType?: string;
-  joinedAt?: string;
-  photoUrl?: string;
-}
-
-// 1. The actual content is separated into its own component
-function MembersContent() {
-  const searchParams = useSearchParams();
-  const initialState = searchParams.get("state") || "";
-
-  const [rows, setRows] = useState<Member[]>([]);
+export default function MembersPublicPage() {
+  const { locale, t } = useLanguage();
+  const isHindi = locale === "hi";
   const [q, setQ] = useState("");
-  const [state, setState] = useState(initialState);
-  const [district, setDistrict] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [level, setLevel] = useState("");
 
-  const pageTitle = state ? `${state} State Members` : "All Members";
-  const pageSubtitle = state 
-    ? `Search and filter members from ${state}` 
-    : "Search and filter the national member directory";
-
-  async function load() {
-    setLoading(true);
-    setError(null);
-    try {
-      const qs = new URLSearchParams();
-      if (q) qs.set("q", q);
-      if (state) qs.set("state", state);
-      if (district) qs.set("district", district);
-      
-      const res = await fetch(`/api/members?${qs}`, { credentials: "include" });
-      const json = await res.json();
-      
-      if (json.success) {
-        setRows(json.data);
-      } else {
-        setError(json.error ?? "Failed to load members");
-      }
-    } catch { 
-      setError("Network error"); 
-    } finally { 
-      setLoading(false); 
-    }
-  }
-
-  useEffect(() => { 
-    load(); 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state]);
+  const filtered = useMemo(() => {
+    const searchLower = q.trim().toLowerCase();
+    return members.filter((m) => {
+      const matchesSearch =
+        !searchLower ||
+        m.name.en.toLowerCase().includes(searchLower) ||
+        m.name.hi.includes(q.trim()) ||
+        m.role.en.toLowerCase().includes(searchLower) ||
+        m.role.hi.includes(q.trim()) ||
+        m.location.en.toLowerCase().includes(searchLower) ||
+        m.location.hi.includes(q.trim());
+      const matchesLevel = !level || m.level.en === level;
+      return matchesSearch && matchesLevel;
+    });
+  }, [q, level]);
 
   return (
-    <div>
-      <PageHeader
-        title={pageTitle}
-        subtitle={pageSubtitle}
-        action={
-          <button 
-            onClick={load} 
-            disabled={loading}
-            style={{
-              display: "flex", gap: 8, alignItems: "center",
-              padding: "10px 16px", borderRadius: 8,
-              background: "#0f172a", color: "#fff", border: 0,
-              cursor: loading ? "wait" : "pointer", fontSize: 14,
-            }}
-          >
-            <RefreshCw size={16} /> Refresh
-          </button>
-        }
+    <>
+      <PageHero
+        title={t("सदस्य एवं पदाधिकारी", "Members & Officers")}
+        description={t(
+          "संगठन के सत्यापित सार्वजनिक सदस्य एवं पदाधिकारी विवरण।",
+          "Verified directory of public members and office bearers of the organization."
+        )}
       />
 
-      {error && (
-        <div style={{ 
-          background: "#fee2e2", color: "#991b1b", padding: 12,
-          borderRadius: 8, marginBottom: 16, display: "flex", gap: 8 
-        }}>
-          <AlertCircle size={18} /> {error}
+      <ContentSection cream>
+        <div className={styles.page}>
+          
+          {/* Filters */}
+          <div className={styles.filterBar}>
+            <div className={styles.searchWrapper}>
+              <Search size={16} className={styles.searchIcon} />
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder={t("नाम, पद या स्थान खोजें...", "Search name, role, location...")}
+                className={styles.searchInput}
+              />
+              {q && (
+                <button onClick={() => setQ("")} className={styles.clearBtn} aria-label="Clear">
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+
+            <div className={styles.filterButtons}>
+              {[
+                { label: t("सभी", "All"), value: "" },
+                { label: t("राष्ट्रीय", "National"), value: "National" },
+                { label: t("राज्य", "State"), value: "State" },
+                { label: t("जिला", "District"), value: "District" },
+              ].map((item) => (
+                <button
+                  key={item.value}
+                  onClick={() => setLevel(item.value)}
+                  className={`${styles.filterBtn} ${
+                    level === item.value ? styles.filterBtnActive : ""
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Count */}
+          <div className={styles.countRow}>
+            <p>
+              {t("दिखा रहे हैं", "Showing")} <strong>{filtered.length}</strong> / {members.length}{" "}
+              {t("सदस्य", "members")}
+            </p>
+          </div>
+
+          {/* Grid */}
+          {filtered.length === 0 ? (
+            <div className={styles.emptyState}>
+              <Users size={28} className={styles.emptyIcon} />
+              <p>{t("कोई सदस्य नहीं मिला।", "No members found.")}</p>
+            </div>
+          ) : (
+            <div className={styles.membersGrid}>
+              {filtered.map((member) => {
+                const isNational = member.level.en === "National";
+                const isState = member.level.en === "State";
+                
+                // Set badge color and text based on level
+                const badgeColor = isNational ? "#ea580c" : isState ? "#d97706" : "#059669";
+                const badgeBg = isNational ? "#fff7ed" : isState ? "#fffbeb" : "#ecfdf5";
+
+                return (
+                  <article key={member.id} className={styles.card}>
+                    
+                    {/* 1. Circular Photo */}
+                    <div className={styles.avatarWrapper}>
+                      <div className={styles.avatarCircle}>
+                        {member.photoUrl && (
+                          <img
+                            src={member.photoUrl}
+                            alt={isHindi ? member.name.hi : member.name.en}
+                            className={styles.photo}
+                            loading="lazy"
+                            onError={(e) => {
+                              e.currentTarget.style.display = "none";
+                              e.currentTarget.parentElement?.classList.add(styles.fallback);
+                            }}
+                          />
+                        )}
+                        <UserRound size={36} className={styles.fallbackIcon} />
+                      </div>
+                    </div>
+
+                    {/* 2. Pill Badge */}
+                    <div className={styles.badgeWrapper}>
+                      <span className={styles.levelBadge} style={{ color: badgeColor, background: badgeBg }}>
+                        <ShieldCheck size={13} />
+                        {isHindi ? member.level.hi : member.level.en} {t("पदाधिकारी", "Office Bearer")}
+                      </span>
+                    </div>
+
+                    {/* 3. Name & Role */}
+                    <div className={styles.info}>
+                      <h3 className={styles.name}>
+                        {isHindi ? member.name.hi : member.name.en}
+                      </h3>
+                      <p className={styles.role}>
+                        {isHindi ? member.role.hi : member.role.en}
+                      </p>
+                      
+                      {/* 4. Location */}
+                      <div className={styles.location}>
+                        <MapPin size={15} className={styles.locationIcon} />
+                        <span>{isHindi ? member.location.hi : member.location.en}</span>
+                      </div>
+                    </div>
+
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </div>
-      )}
-
-      <form 
-        onSubmit={(e) => { e.preventDefault(); load(); }}
-        style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}
-      >
-        <div style={{ position: "relative", flex: "1 1 240px" }}>
-          <Search size={16} style={{ position: "absolute", top: 12, left: 12, color: "#94a3b8" }} />
-          <input 
-            value={q} 
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search name or membership no."
-            style={{ 
-              width: "100%", padding: "10px 12px 10px 36px",
-              borderRadius: 8, border: "1px solid #e5e7eb",
-              fontSize: 14, boxSizing: "border-box" 
-            }} 
-          />
-        </div>
-        
-        <input 
-          value={state} 
-          onChange={(e) => setState(e.target.value)}
-          placeholder="State" 
-          style={{ 
-            padding: "10px 12px", borderRadius: 8,
-            border: "1px solid #e5e7eb", fontSize: 14 
-          }} 
-        />
-        
-        <input 
-          value={district} 
-          onChange={(e) => setDistrict(e.target.value)}
-          placeholder="District" 
-          style={{ 
-            padding: "10px 12px", borderRadius: 8,
-            border: "1px solid #e5e7eb", fontSize: 14 
-          }} 
-        />
-        
-        <button 
-          type="submit" 
-          style={{
-            padding: "10px 16px", borderRadius: 8, background: "#0f172a",
-            color: "#fff", border: 0, cursor: "pointer", fontSize: 14,
-          }}
-        >
-          Search
-        </button>
-      </form>
-
-      <DataTable<Member>
-        rowKey={(r) => r._id}
-        rows={rows}
-        loading={loading}
-        empty="No members found"
-        columns={[
-          { key: "membershipNo", label: "Membership No.", render: (r) => r.membershipNo ?? "—" },
-          { key: "fullName", label: "Name", render: (r) => <strong>{r.fullName}</strong> },
-          { key: "state", label: "State", render: (r) => r.state ?? "—" },
-          { key: "district", label: "District", render: (r) => r.district ?? "—" },
-          { key: "membershipType", label: "Type", render: (r) => r.membershipType ?? "—" },
-          { key: "joinedAt", label: "Joined", render: (r) => r.joinedAt ? new Date(r.joinedAt).toLocaleDateString("en-IN") : "—" },
-        ]}
-      />
-    </div>
-  );
-}
-
-// 2. The default export wraps the content in Suspense
-export default function MembersPage() {
-  return (
-    <Suspense fallback={
-      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", padding: "100px" }}>
-        <Loader2 className="animate-spin" size={32} />
-      </div>
-    }>
-      <MembersContent />
-    </Suspense>
+      </ContentSection>
+    </>
   );
 }
