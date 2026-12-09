@@ -280,7 +280,7 @@ button {
 
 .desktop-nav a {
     position: relative;
-    font-size: clamp(12.5px, .8vw, 12px);
+    font-size: clamp(13.5px, .8vw, 13px);
     font-weight: 600;
     padding: 10px clamp(8px, .7vw, 12px);
     border-radius: 8px;
@@ -420,10 +420,11 @@ button {
     align-items: center;
     overflow: hidden;
     background-color: #2a1606;
-    background-image: url("/images/bg-1440x491_new.png");
+    background-image: url("/images/banner-image.webp");
     background-repeat: no-repeat;
     background-size: cover;
     background-position: top center;
+    /* margin-bottom: 2px; */
 }
 
 .hero::before {
@@ -2787,7 +2788,7 @@ textarea {
 }
 
 .info-card p {
-    font-size: 11px;
+    font-size: 13px;
     color: #84909d;
     margin: 0;
     line-height: 1.8;
@@ -3046,7 +3047,7 @@ textarea {
 
 .content-card p,
 .content-card li {
-    font-size: 13px;
+    font-size: 14px;
     color: #687789;
 }
 
@@ -3554,8 +3555,8 @@ textarea {
         padding: 0 16px;
         border: 0;
         border-radius: 999px;
-        /* background: linear-gradient(135deg, #f47a10, #d75e08); */
-        background: black;
+        background: linear-gradient(135deg, #f47a10, #d75e08);
+        /* background: black; */
         color: #fff;
         font-size: 14px;
         font-weight: 700;
@@ -3801,7 +3802,7 @@ textarea {
 
 @media (max-width: 768px) {
     .hero {
-        background-image: url('/images/bg-1440x491.png');
+        background-image: url('/images/banner-image.webp');
     }
 }
 

@@ -3,18 +3,30 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
-import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { Eye, EyeOff, Loader2, AlertCircle } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import styles from "./login.module.css";
 
+// ✅ Match Express response shape:
+// { success, message, data: { token, user: { id, name, email, role, scope } } }
 interface LoginResponse {
   success: boolean;
+  message?: string;
   data?: {
-    id: string;
-    name: string;
-    email: string;
-    role: string;
+    token: string;
+    user: {
+      id: string;
+      name: string;
+      email: string;
+      role: string;
+      scope?: {
+        level: string;
+        state: string | null;
+        district: string | null;
+        block: string | null;
+      };
+    };
   };
   error?: string;
 }
@@ -28,36 +40,67 @@ export default function AdminLoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5001";
+  // ✅ Check existing session via Express /api/v1/auth/me
+  useEffect(() => {
+    async function checkSession() {
+      try {
+        const res = await fetch("/api/v1/auth/me", { credentials: "include" });
+        if (!res.ok) return;
+        const json = await res.json();
+        // Express returns { success, data: { user } } or { success, data: user }
+        const user = json?.data?.user ?? json?.data;
+        if (json.success && user) {
+          router.replace("/admin/dashboard");
+        }
+      } catch {
+        // Ignore — user is not logged in
+      }
+    }
+    checkSession();
+  }, [router]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-  e.preventDefault();
-  setError(null);
-  setSubmitting(true);
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
 
-  try {
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ email, password }),
-    });
+    try {
+      // ✅ Express endpoint uses /api/v1/
+      const res = await fetch("/api/v1/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+      });
 
-    const json: LoginResponse = await res.json();
+      let json: LoginResponse;
+      try {
+        json = await res.json();
+      } catch {
+        setError("Server returned an invalid response. Please try again.");
+        setSubmitting(false);
+        return;
+      }
 
-    if (!res.ok || !json.success) {
-      setError(json.error ?? "Invalid email or password");
+      if (!res.ok || !json.success) {
+        // Express returns `message` on failure (e.g., "Invalid credentials")
+        setError(json.error ?? json.message ?? "Invalid email or password");
+        setSubmitting(false);
+        return;
+      }
+
+      // ✅ Success — Express returns { data: { token, user } }
+      // The cookie is set by Express (token=...; HttpOnly; SameSite=Lax)
+      // (Optional) If you want to store the token in localStorage too:
+      // localStorage.setItem("auth_token", json.data.token);
+
+      router.push("/admin/dashboard");
+      router.refresh();
+    } catch {
+      setError("Network error. Please check your connection and try again.");
       setSubmitting(false);
-      return;
     }
-
-    router.push("/admin/dashboard");
-    router.refresh();
-  } catch {
-    setError("Network error. Please try again.");
-    setSubmitting(false);
-  }
-};
+  };
 
   return (
     <main className={styles.screen}>
@@ -107,9 +150,12 @@ export default function AdminLoginPage() {
           </div>
 
           {error && (
-            <p
+            <div
               role="alert"
               style={{
+                display: "flex",
+                gap: 8,
+                alignItems: "flex-start",
                 background: "#fee2e2",
                 color: "#b91c1c",
                 padding: "10px 12px",
@@ -118,8 +164,9 @@ export default function AdminLoginPage() {
                 margin: "4px 0 0",
               }}
             >
-              {error}
-            </p>
+              <AlertCircle size={16} style={{ marginTop: 2, flexShrink: 0 }} />
+              <span>{error}</span>
+            </div>
           )}
 
           <div className={styles.options}>

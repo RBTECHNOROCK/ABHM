@@ -18,7 +18,7 @@ interface Member {
   photoUrl?: string;
 }
 
-export default function MembersClient() {
+export default function MembersPage() {
   const searchParams = useSearchParams();
   const initialState = searchParams.get("state") || "";
 
@@ -29,9 +29,10 @@ export default function MembersClient() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Dynamic Title Logic
   const pageTitle = state ? `${state} State Members` : "All Members";
-  const pageSubtitle = state
-    ? `Search and filter members from ${state}`
+  const pageSubtitle = state 
+    ? `Search and filter members from ${state}` 
     : "Search and filter the national member directory";
 
   async function load() {
@@ -42,24 +43,25 @@ export default function MembersClient() {
       if (q) qs.set("q", q);
       if (state) qs.set("state", state);
       if (district) qs.set("district", district);
-
+      
       const res = await fetch(`/api/members?${qs}`, { credentials: "include" });
       const json = await res.json();
-
+      
       if (json.success) {
         setRows(json.data);
       } else {
         setError(json.error ?? "Failed to load members");
       }
-    } catch {
-      setError("Network error");
-    } finally {
-      setLoading(false);
+    } catch { 
+      setError("Network error"); 
+    } finally { 
+      setLoading(false); 
     }
   }
 
-  useEffect(() => {
-    load();
+  // Load members when the page first loads or when the state changes
+  useEffect(() => { 
+    load(); 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
@@ -69,8 +71,8 @@ export default function MembersClient() {
         title={pageTitle}
         subtitle={pageSubtitle}
         action={
-          <button
-            onClick={load}
+          <button 
+            onClick={load} 
             disabled={loading}
             style={{
               display: "flex", gap: 8, alignItems: "center",
@@ -85,45 +87,54 @@ export default function MembersClient() {
       />
 
       {error && (
-        <div style={{
+        <div style={{ 
           background: "#fee2e2", color: "#991b1b", padding: 12,
-          borderRadius: 8, marginBottom: 16, display: "flex", gap: 8,
+          borderRadius: 8, marginBottom: 16, display: "flex", gap: 8 
         }}>
           <AlertCircle size={18} /> {error}
         </div>
       )}
 
-      <form
+      <form 
         onSubmit={(e) => { e.preventDefault(); load(); }}
         style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}
       >
         <div style={{ position: "relative", flex: "1 1 240px" }}>
           <Search size={16} style={{ position: "absolute", top: 12, left: 12, color: "#94a3b8" }} />
-          <input
-            value={q}
+          <input 
+            value={q} 
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search name or membership no."
-            style={{
+            style={{ 
               width: "100%", padding: "10px 12px 10px 36px",
               borderRadius: 8, border: "1px solid #e5e7eb",
-              fontSize: 14, boxSizing: "border-box",
-            }}
+              fontSize: 14, boxSizing: "border-box" 
+            }} 
           />
         </div>
-        <input
-          value={state}
+        
+        <input 
+          value={state} 
           onChange={(e) => setState(e.target.value)}
-          placeholder="State"
-          style={{ padding: "10px 12px", borderRadius: 8, border: "1px solid #e5e7eb", fontSize: 14 }}
+          placeholder="State" 
+          style={{ 
+            padding: "10px 12px", borderRadius: 8,
+            border: "1px solid #e5e7eb", fontSize: 14 
+          }} 
         />
-        <input
-          value={district}
+        
+        <input 
+          value={district} 
           onChange={(e) => setDistrict(e.target.value)}
-          placeholder="District"
-          style={{ padding: "10px 12px", borderRadius: 8, border: "1px solid #e5e7eb", fontSize: 14 }}
+          placeholder="District" 
+          style={{ 
+            padding: "10px 12px", borderRadius: 8,
+            border: "1px solid #e5e7eb", fontSize: 14 
+          }} 
         />
-        <button
-          type="submit"
+        
+        <button 
+          type="submit" 
           style={{
             padding: "10px 16px", borderRadius: 8, background: "#0f172a",
             color: "#fff", border: 0, cursor: "pointer", fontSize: 14,
@@ -139,12 +150,36 @@ export default function MembersClient() {
         loading={loading}
         empty="No members found"
         columns={[
-          { key: "membershipNo", label: "Membership No.", render: (r) => r.membershipNo ?? "—" },
-          { key: "fullName", label: "Name", render: (r) => <strong>{r.fullName}</strong> },
-          { key: "state", label: "State", render: (r) => r.state ?? "—" },
-          { key: "district", label: "District", render: (r) => r.district ?? "—" },
-          { key: "membershipType", label: "Type", render: (r) => r.membershipType ?? "—" },
-          { key: "joinedAt", label: "Joined", render: (r) => r.joinedAt ? new Date(r.joinedAt).toLocaleDateString("en-IN") : "—" },
+          { 
+            key: "membershipNo", 
+            label: "Membership No.",
+            render: (r) => r.membershipNo ?? "—" 
+          },
+          { 
+            key: "fullName", 
+            label: "Name", 
+            render: (r) => <strong>{r.fullName}</strong> 
+          },
+          { 
+            key: "state", 
+            label: "State", 
+            render: (r) => r.state ?? "—" 
+          },
+          { 
+            key: "district", 
+            label: "District", 
+            render: (r) => r.district ?? "—" 
+          },
+          { 
+            key: "membershipType", 
+            label: "Type", 
+            render: (r) => r.membershipType ?? "—" 
+          },
+          { 
+            key: "joinedAt", 
+            label: "Joined",
+            render: (r) => r.joinedAt ? new Date(r.joinedAt).toLocaleDateString("en-IN") : "—" 
+          },
         ]}
       />
     </div>
