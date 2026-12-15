@@ -1,35 +1,130 @@
 "use client";
 
-import { use, useMemo } from "react";
+import { useEffect, useState, use } from "react";
 import Link from "next/link";
 import { PageHero } from "@/components/providers/PageHero";
 import { ContentSection } from "@/components/providers/ContentSection";
-import { blogPosts } from "@/data/blog";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Calendar, User, ArrowLeft } from "lucide-react";
 import styles from "./BlogPost.module.css";
 
-export default function BlogPostPage({ params }: { params: Promise<{ id: string }> }) {
-  const { locale, tr } = useLanguage();
+interface ApiBlog {
+  _id: string;
+  title: string;
+  titleHi?: string;
+  content?: string;
+  contentHi?: string;
+  excerpt?: string;
+  excerptHi?: string;
+  category?: string;
+  categoryHi?: string;
+  author?: string;
+  authorHi?: string;
+  featuredImage?: string;
+  status: "DRAFT" | "PUBLISHED";
+  publishedAt?: string;
+  createdAt: string;
+}
+
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api/v1";
+
+function formatDate(dateInput: string | undefined | null): {
+  en: string;
+  hi: string;
+} {
+  const d = dateInput ? new Date(dateInput) : new Date();
+  if (isNaN(d.getTime())) return { en: "", hi: "" };
+  try {
+    return {
+      en: new Intl.DateTimeFormat("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }).format(d),
+      hi: new Intl.DateTimeFormat("hi-IN", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }).format(d),
+    };
+  } catch {
+    return { en: d.toLocaleDateString(), hi: d.toLocaleDateString() };
+  }
+}
+
+export default function BlogPostPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { locale } = useLanguage();
   const isHindi = locale === "hi";
-  
-  // Unwrap the params (Next.js 15 requirement)
+
+  // Unwrap params (Next.js 15 requirement)
   const resolvedParams = use(params);
   const postId = resolvedParams.id;
 
-  // Find the specific post
-  const post = useMemo(() => {
-    return blogPosts.find((p) => p.id === postId);
+  const [post, setPost] = useState<ApiBlog | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setNotFound(false);
+
+    fetch(`${API_URL}/blogs/${postId}`, {
+      credentials: "include",
+      cache: "no-store",
+    })
+      .then((res) => res.json())
+      .then((payload) => {
+        if (!active) return;
+        if (payload?.success && payload.data) {
+          setPost(payload.data);
+        } else {
+          setNotFound(true);
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setNotFound(true);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, [postId]);
 
-  if (!post) {
+  // Loading state
+  if (loading) {
+    return (
+      <ContentSection>
+        <div style={{ textAlign: "center", padding: "100px 20px" }}>
+          <p style={{ color: "#64748b" }}>
+            {isHindi ? "लेख लोड हो रहा है..." : "Loading article..."}
+          </p>
+        </div>
+      </ContentSection>
+    );
+  }
+
+  // Not found
+  if (notFound || !post) {
     return (
       <ContentSection>
         <div style={{ textAlign: "center", padding: "100px 20px" }}>
           <h1 style={{ fontSize: "32px", marginBottom: "16px" }}>
             {isHindi ? "लेख नहीं मिला" : "Article Not Found"}
           </h1>
-          <Link href="/blog" style={{ color: "var(--orange)", fontWeight: 600 }}>
+          <Link
+            href="/blog"
+            style={{ color: "var(--orange)", fontWeight: 600 }}
+          >
             {isHindi ? "वापस ब्लॉग पर जाएं" : "Back to Blog"}
           </Link>
         </div>
@@ -37,53 +132,65 @@ export default function BlogPostPage({ params }: { params: Promise<{ id: string 
     );
   }
 
+  const title = isHindi ? post.titleHi || post.title : post.title;
+  const category = isHindi
+    ? post.categoryHi || post.category || ""
+    : post.category || "";
+  const date = formatDate(post.publishedAt || post.createdAt);
+  const author = isHindi
+    ? post.authorHi || post.author || "प्रशासक"
+    : post.author || "Admin";
+
+  // Content — prefer full content, fall back to excerpt
+  const leadText = isHindi
+    ? post.excerptHi || post.excerpt || ""
+    : post.excerpt || "";
+
+  const bodyText = isHindi
+    ? post.contentHi || post.content || ""
+    : post.content || "";
+
   return (
     <>
-      <PageHero 
-        title={isHindi ? post.title.hi : post.title.en} 
-        description={isHindi ? post.category.hi : post.category.en} 
-      />
-      
+      <PageHero title={title} description={category} />
+
       <ContentSection cream>
         <article className={styles.article}>
-          
-          {/* Featured Image */}
-          <div className={styles.imageWrapper}>
-            <img src={post.imageUrl} alt={post.title.en} />
-          </div>
+          {post.featuredImage && (
+            <div className={styles.imageWrapper}>
+              <img src={post.featuredImage} alt={post.title} />
+            </div>
+          )}
 
-          {/* Meta Info */}
           <div className={styles.meta}>
-            <span><Calendar size={16} /> {isHindi ? post.date.hi : post.date.en}</span>
-            <span><User size={16} /> {isHindi ? post.author.hi : post.author.en}</span>
+            <span>
+              <Calendar size={16} /> {isHindi ? date.hi : date.en}
+            </span>
+            <span>
+              <User size={16} /> {author}
+            </span>
           </div>
 
-          {/* Main Content (Using excerpt as body for now) */}
           <div className={styles.content}>
-            <p className={styles.lead}>
-              {isHindi ? post.excerpt.hi : post.excerpt.en}
-            </p>
-            
-            {/* Placeholder for full content */}
-            <p>
-              {isHindi 
-                ? "यहाँ लेख का पूरा विवरण जोड़ा जाएगा। वर्तमान में यह एक डेमो टेक्स्ट है ताकि आप लेआउट देख सकें।" 
-                : "The full article content will be added here. Currently, this is demo text so you can see the layout."}
-            </p>
-            <p>
-              {isHindi
-                ? "संगठन अपनी गतिविधियों, कार्यक्रमों और विचारों को साझा करने के लिए इस ब्लॉग का उपयोग करता है। यहाँ आपको नवीनतम अपडेट मिलेंगे।"
-                : "The organization uses this blog to share its activities, events, and thoughts. Here you will find the latest updates."}
-            </p>
+            {leadText && <p className={styles.lead}>{leadText}</p>}
+
+            {bodyText ? (
+              <p style={{ whiteSpace: "pre-line" }}>{bodyText}</p>
+            ) : (
+              <p style={{ color: "#94a3b8", fontStyle: "italic" }}>
+                {isHindi
+                  ? "इस लेख का पूरा विवरण जल्द ही जोड़ा जाएगा।"
+                  : "The full article content will be added soon."}
+              </p>
+            )}
           </div>
 
-          {/* Back Button */}
           <div className={styles.backWrapper}>
             <Link href="/blog" className={styles.backBtn}>
-              <ArrowLeft size={16} /> {isHindi ? "सभी लेख देखें" : "View All Articles"}
+              <ArrowLeft size={16} />{" "}
+              {isHindi ? "सभी लेख देखें" : "View All Articles"}
             </Link>
           </div>
-
         </article>
       </ContentSection>
     </>

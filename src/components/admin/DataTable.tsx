@@ -1,61 +1,77 @@
+
 "use client";
 
-interface Column<T> {
-  key: string;
-  label: string;
-  render?: (row: T) => React.ReactNode;
-  width?: string;
+import type { ReactNode } from "react";
+
+export interface Column<T> {
+  key: keyof T | string;
+  header: string;
+  render?: (row: T) => ReactNode;
 }
 
-interface Props<T> {
+interface DataTableProps<T extends { _id?: string; id?: string }> {
   columns: Column<T>[];
   rows: T[];
-  rowKey: (row: T) => string;
   loading?: boolean;
-  empty?: React.ReactNode;
-  onRowClick?: (row: T) => void;
+  emptyText?: string;
 }
 
-export default function DataTable<T>({
-  columns, rows, rowKey, loading, empty, onRowClick,
-}: Props<T>) {
+export default function DataTable<
+  T extends { _id?: string; id?: string }
+>({
+  columns,
+  rows,
+  loading = false,
+  emptyText = "No records found.",
+}: DataTableProps<T>) {
   return (
-    <div style={{
-      background: "#fff", border: "1px solid #e5e7eb", borderRadius: 12,
-      overflow: "hidden",
-    }}>
-      <div style={{ overflowX: "auto" }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
+    <div className="admin-table-container">
+      <div className="admin-table-scroll">
+        <table className="admin-table">
           <thead>
-            <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e5e7eb" }}>
-              {columns.map((c) => (
-                <th key={c.key} style={{
-                  textAlign: "left", padding: "12px 16px",
-                  fontSize: 12, fontWeight: 600, color: "#475569",
-                  textTransform: "uppercase", letterSpacing: 0.4,
-                  width: c.width,
-                }}>
-                  {c.label}
+            <tr>
+              {columns.map((column) => (
+                <th key={String(column.key)}>
+                  {column.header}
                 </th>
               ))}
             </tr>
           </thead>
+
           <tbody>
             {loading ? (
-              <tr><td colSpan={columns.length} style={{ padding: 32, textAlign: "center", color: "#64748b" }}>Loading…</td></tr>
+              <tr>
+                <td colSpan={columns.length}>
+                  <div className="admin-loading-state">
+                    <span className="admin-spinner" />
+                    <p>Loading records...</p>
+                  </div>
+                </td>
+              </tr>
             ) : rows.length === 0 ? (
-              <tr><td colSpan={columns.length} style={{ padding: 32, textAlign: "center", color: "#64748b" }}>{empty ?? "No records"}</td></tr>
+              <tr>
+                <td colSpan={columns.length}>
+                  <div className="admin-empty-state">
+                    {emptyText}
+                  </div>
+                </td>
+              </tr>
             ) : (
-              rows.map((row) => (
-                <tr key={rowKey(row)}
-                    onClick={onRowClick ? () => onRowClick(row) : undefined}
-                    style={{ borderBottom: "1px solid #f1f5f9",
-                             cursor: onRowClick ? "pointer" : "default" }}>
-                  {columns.map((c) => (
-                    <td key={c.key} style={{ padding: "12px 16px", color: "#0f172a" }}>
-                      {c.render ? c.render(row) : (row as any)[c.key]}
-                    </td>
-                  ))}
+              rows.map((row, index) => (
+                <tr key={row._id || row.id || index}>
+                  {columns.map((column) => {
+                    const value = (
+                      row as Record<string, unknown>
+                    )[String(column.key)];
+
+                    return (
+                      <td key={String(column.key)}>
+                        {column.render
+                          ? column.render(row)
+                          : String(value ?? "—")}
+                      </td>
+                    );
+                  })}
                 </tr>
               ))
             )}

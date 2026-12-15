@@ -16,7 +16,7 @@ export function DonationCard() {
           <div className="donation-body">
             <div className="qr-code">
               <img
-                src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=HinduMahasabhaDonation"
+                src="/images/QR Code_Croped.jpeg"
                 alt="Donation QR"
               />
             </div>

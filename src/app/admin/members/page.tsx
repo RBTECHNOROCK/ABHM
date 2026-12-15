@@ -1,236 +1,185 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Search, Users, MapPin, ShieldCheck } from "lucide-react";
-import PageHeader from "@/components/admin/PageHeader";
-import { members } from "@/data/members";
+import AdminModulePage, {
+  type FieldConfig,
+} from "@/components/admin/AdminModulePage";
+import type { Column } from "@/components/admin/DataTable";
+
+interface Row {
+  _id?: string;
+  id?: string;
+  [key: string]: unknown;
+}
+
+// Role catalog — keep in sync with backend/src/constants/orgRoles.js
+const ORG_ROLES: { value: string; label: string; level: string }[] = [
+  { value: "national-president",         label: "राष्ट्रीय अध्यक्ष",            level: "National" },
+  { value: "national-working-president", label: "कार्यकारी अध्यक्ष",            level: "National" },
+  { value: "national-vice-president",    label: "राष्ट्रीय उपाध्यक्ष",          level: "National" },
+  { value: "national-general-secretary", label: "राष्ट्रीय महामंत्री",          level: "National" },
+  { value: "national-treasurer",         label: "राष्ट्रीय कोषाध्यक्ष",         level: "National" },
+  { value: "national-executive",         label: "राष्ट्रीय कार्यकारिणी सदस्य",  level: "National" },
+  { value: "state-president",            label: "प्रदेश अध्यक्ष",               level: "State" },
+  { value: "state-vice-president",       label: "प्रदेश उपाध्यक्ष",             level: "State" },
+  { value: "state-general-secretary",    label: "प्रदेश महामंत्री",             level: "State" },
+  { value: "state-treasurer",            label: "प्रदेश कोषाध्यक्ष",            level: "State" },
+  { value: "district-president",         label: "जिला अध्यक्ष",                 level: "District" },
+  { value: "district-vice-president",    label: "जिला उपाध्यक्ष",               level: "District" },
+  { value: "district-general-secretary", label: "जिला महामंत्री",                level: "District" },
+  { value: "block-president",            label: "ब्लॉक अध्यक्ष",                level: "Block" },
+  { value: "block-vice-president",       label: "ब्लॉक उपाध्यक्ष",              level: "Block" },
+];
+
+const LEVEL_BADGE: Record<string, string> = {
+  National: "admin-badge-warning",
+  State: "admin-badge-info",
+  District: "admin-badge-neutral",
+  Block: "admin-badge-neutral",
+};
+
+const columns: Column<Row>[] = [
+  { key: "memberNo", header: "Member No" },
+  { key: "name", header: "Name" },
+  { key: "email", header: "Email" },
+  { key: "phone", header: "Phone" },
+  {
+    key: "planName",
+    header: "Plan",
+    render: (row) => String((row as Record<string, unknown>).planName ?? "—"),
+  },
+  {
+    key: "level",
+    header: "Level",
+    render: (row) => {
+      const l = String((row as Record<string, unknown>).level ?? "—");
+      if (l === "—") return l;
+      return (
+        <span className={`admin-badge ${LEVEL_BADGE[l] ?? "admin-badge-neutral"}`}>
+          {l}
+        </span>
+      );
+    },
+  },
+  {
+    key: "roleLabel",
+    header: "Role",
+    render: (row) => {
+      const r = row as Record<string, unknown>;
+      const en = String(r.roleLabel ?? r.roleSlug ?? "—");
+      const hi = String(r.roleLabelHi ?? "");
+      return (
+        <div>
+          <div>{en}</div>
+          {hi ? (
+            <div style={{ fontSize: 11, color: "var(--muted)" }}>{hi}</div>
+          ) : null}
+        </div>
+      );
+    },
+  },
+  {
+    key: "membershipStatus",
+    header: "Membership",
+    render: (row) => {
+      const s = String(
+        (row as Record<string, unknown>).membershipStatus ?? "ACTIVE"
+      );
+      const cls =
+        s === "ACTIVE"
+          ? "admin-badge-success"
+          : s === "EXPIRED"
+          ? "admin-badge-warning"
+          : "admin-badge-danger";
+      return <span className={`admin-badge ${cls}`}>{s}</span>;
+    },
+  },
+  {
+    key: "status",
+    header: "Login",
+    render: (row) => {
+      const s = String((row as Record<string, unknown>).status ?? "active");
+      return (
+        <span
+          className={`admin-badge ${
+            s === "active" ? "admin-badge-success" : "admin-badge-neutral"
+          }`}
+        >
+          {s}
+        </span>
+      );
+    },
+  },
+];
+
+const fields: FieldConfig[] = [
+  { name: "name", label: "Name", type: "text", required: true },
+  { name: "email", label: "Email", type: "text", required: true },
+  { name: "phone", label: "Phone", type: "text", required: true },
+
+  // ---- Hierarchy assignment ----
+  {
+    name: "level",
+    label: "Hierarchy level",
+    type: "select",
+    options: [
+      { value: "National", label: "National" },
+      { value: "State", label: "State" },
+      { value: "District", label: "District" },
+      { value: "Block", label: "Block" },
+    ],
+  },
+  {
+    name: "roleSlug",
+    label: "Role (from hierarchy)",
+    type: "select",
+    options: ORG_ROLES.map((r) => ({
+      value: r.value,
+      label: `${r.label} (${r.level})`,
+    })),
+    help: "Role label/order are stamped by the backend from the catalog.",
+  },
+
+  // ---- Status ----
+  {
+    name: "status",
+    label: "Login Status",
+    type: "select",
+    options: [
+      { value: "active", label: "Active (can log in)" },
+      { value: "inactive", label: "Inactive (login blocked)" },
+    ],
+  },
+  {
+    name: "membershipStatus",
+    label: "Membership Status",
+    type: "select",
+    options: [
+      { value: "ACTIVE", label: "Active" },
+      { value: "EXPIRED", label: "Expired" },
+      { value: "SUSPENDED", label: "Suspended" },
+    ],
+  },
+
+  // ---- Plan / validity ----
+  {
+    name: "planName",
+    label: "Plan name (display)",
+    type: "text",
+    help: "Free-text label shown to the member. Use Membership Plans page to change pricing/benefits.",
+  },
+  { name: "validFrom", label: "Valid from", type: "date" },
+  { name: "validUntil", label: "Valid until (blank = lifetime)", type: "date" },
+];
 
 export default function MembersPage() {
-  const [q, setQ] = useState("");
-  const [level, setLevel] = useState("");
-
-  const filtered = useMemo(() => {
-    return members.filter((m) => {
-      const searchLower = q.toLowerCase();
-      const matchesSearch =
-        !q ||
-        m.name.en.toLowerCase().includes(searchLower) ||
-        m.name.hi.includes(q) ||
-        m.location.en.toLowerCase().includes(searchLower) ||
-        m.location.hi.includes(q) ||
-        m.role.en.toLowerCase().includes(searchLower) ||
-        m.role.hi.includes(q);
-
-      const matchesLevel = !level || m.level.en === level;
-      return matchesSearch && matchesLevel;
-    });
-  }, [q, level]);
-
   return (
-    <div>
-      <PageHeader
-        title="Members"
-        subtitle={`${members.length} members and office bearers`}
-      />
-
-      {/* Filter Bar */}
-      <div
-        style={{
-          display: "flex",
-          gap: 8,
-          marginBottom: 20,
-          flexWrap: "wrap",
-          background: "#fff",
-          padding: 16,
-          borderRadius: 12,
-          border: "1px solid #e5e7eb",
-        }}
-      >
-        <div style={{ position: "relative", flex: "1 1 300px" }}>
-          <Search
-            size={16}
-            style={{ position: "absolute", top: 12, left: 12, color: "#94a3b8" }}
-          />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search by name, location, or role..."
-            style={{
-              width: "100%",
-              padding: "10px 12px 10px 36px",
-              borderRadius: 8,
-              border: "1px solid #e5e7eb",
-              fontSize: 14,
-              boxSizing: "border-box",
-            }}
-          />
-        </div>
-
-        <select
-          value={level}
-          onChange={(e) => setLevel(e.target.value)}
-          style={{
-            padding: "10px 12px",
-            borderRadius: 8,
-            border: "1px solid #e5e7eb",
-            fontSize: 14,
-            minWidth: 160,
-          }}
-        >
-          <option value="">All Levels</option>
-          <option value="National">National</option>
-          <option value="State">State</option>
-          <option value="District">District</option>
-        </select>
-      </div>
-
-      {/* Count */}
-      <p style={{ fontSize: 13, color: "#64748b", marginBottom: 12 }}>
-        Showing <strong>{filtered.length}</strong> of{" "}
-        <strong>{members.length}</strong> members
-      </p>
-
-      {/* Members Grid */}
-      {filtered.length === 0 ? (
-        <div
-          style={{
-            textAlign: "center",
-            padding: 60,
-            background: "#fff",
-            borderRadius: 12,
-            border: "1px dashed #cbd5e1",
-            color: "#64748b",
-          }}
-        >
-          <Users size={32} style={{ margin: "0 auto 12px" }} />
-          <p style={{ margin: 0 }}>No members found matching your criteria.</p>
-        </div>
-      ) : (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
-            gap: 16,
-          }}
-        >
-          {filtered.map((member) => (
-            <div
-              key={member.id}
-              style={{
-                background: "#fff",
-                border: "1px solid #e5e7eb",
-                borderRadius: 12,
-                overflow: "hidden",
-                boxShadow: "0 2px 8px rgba(0,0,0,0.03)",
-              }}
-            >
-              {/* Photo */}
-              <div
-                style={{
-                  width: "100%",
-                  height: 180,
-                  background: "#f1f5f9",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  overflow: "hidden",
-                }}
-              >
-                {member.photoUrl ? (
-                  <img
-                    src={member.photoUrl}
-                    alt={member.name.en}
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                      objectPosition: "center 20%",
-                    }}
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none";
-                      const parent = e.currentTarget.parentElement;
-                      if (parent) {
-                        parent.innerHTML =
-                          '<div style="color:#94a3b8;font-size:14px;">Photo unavailable</div>';
-                      }
-                    }}
-                  />
-                ) : (
-                  <Users size={40} color="#94a3b8" />
-                )}
-              </div>
-
-              {/* Info */}
-              <div style={{ padding: 16 }}>
-                <span
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 4,
-                    background:
-                      member.level.en === "National" ? "#dbeafe" : "#fef3c7",
-                    color:
-                      member.level.en === "National" ? "#1e40af" : "#92400e",
-                    padding: "3px 10px",
-                    borderRadius: 20,
-                    fontSize: 11,
-                    fontWeight: 700,
-                    marginBottom: 8,
-                  }}
-                >
-                  <ShieldCheck size={11} />
-                  {member.level.en}
-                </span>
-
-                <h3
-                  style={{
-                    fontSize: 16,
-                    fontWeight: 700,
-                    color: "#0f172a",
-                    margin: "0 0 4px",
-                    lineHeight: 1.3,
-                  }}
-                >
-                  {member.name.en}
-                </h3>
-                <p
-                  style={{
-                    fontSize: 13,
-                    color: "#64748b",
-                    margin: "0 0 10px",
-                    lineHeight: 1.4,
-                  }}
-                >
-                  {member.name.hi}
-                </p>
-
-                <div
-                  style={{
-                    fontSize: 12,
-                    color: "#475569",
-                    marginBottom: 6,
-                    fontWeight: 600,
-                  }}
-                >
-                  {member.role.en}
-                </div>
-                <div
-                  style={{
-                    fontSize: 12,
-                    color: "#94a3b8",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 4,
-                  }}
-                >
-                  <MapPin size={12} />
-                  {member.location.en}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
+    <AdminModulePage
+      title="Members"
+      description="View and manage approved member records, hierarchy role, and login/membership status. Members are created by approving applications from the Applications page."
+      endpoint="/admin/members"
+      columns={columns}
+      fields={fields}
+      allowCreate={false}
+    />
   );
 }

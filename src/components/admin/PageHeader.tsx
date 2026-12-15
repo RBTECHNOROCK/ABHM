@@ -1,22 +1,20 @@
-"use client";
-
 export default function PageHeader({
-  title, subtitle, action,
-}: { title: string; subtitle?: string; action?: React.ReactNode }) {
+  eyebrow = "ABHM MANAGEMENT",
+  title,
+  description,
+  action,
+}: {
+  eyebrow?: string;
+  title: string;
+  description?: string;
+  action?: React.ReactNode;
+}) {
   return (
-    <div style={{
-      display: "flex", justifyContent: "space-between",
-      alignItems: "flex-start", gap: 16, marginBottom: 24, flexWrap: "wrap",
-    }}>
+    <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
       <div>
-        <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: "#0f172a" }}>
-          {title}
-        </h1>
-        {subtitle && (
-          <p style={{ margin: "4px 0 0", fontSize: 14, color: "#64748b" }}>
-            {subtitle}
-          </p>
-        )}
+        <p className="text-[11px] font-bold tracking-[.18em] text-[#E87B27]">{eyebrow}</p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#15274B] sm:text-3xl">{title}</h1>
+        {description && <p className="mt-1.5 text-sm text-slate-500">{description}</p>}
       </div>
       {action}
     </div>

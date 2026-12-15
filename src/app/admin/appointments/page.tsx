@@ -1,7 +1,606 @@
-export default function Page() {
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+  Plus, CheckCircle, XCircle, Trash2, Pencil, MapPin,
+} from "lucide-react";
+import PageHeader from "@/components/admin/PageHeader";
+import DataTable, { type Column } from "@/components/admin/DataTable";
+import { api, ApiError } from "@/lib/api";
+
+interface AppointmentRow extends Record<string, unknown> {
+  _id?: string;
+  id?: string;
+  member?: { _id: string; name: string; memberNo?: string; email?: string; phone?: string; photoUrl?: string };
+  role?: string;
+  roleHi?: string;
+  level?: string;
+  levelHi?: string;
+  state?: string;
+  stateHi?: string;
+  district?: string;
+  districtHi?: string;
+  startDate?: string;
+  endDate?: string;
+  status?: "PENDING" | "ACTIVE" | "REVOKED" | "EXPIRED";
+  note?: string;
+  createdAt?: string;
+}
+
+function extractRows(response: any): AppointmentRow[] {
+  if (Array.isArray(response?.data)) return response.data;
+  if (Array.isArray(response?.data?.items)) return response.data.items;
+  return [];
+}
+
+const columns: Column<AppointmentRow>[] = [
+  {
+    key: "member",
+    header: "Member",
+    render: (row) => {
+      const m = row.member;
+      if (!m) return "—";
+      return (
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          {m.photoUrl && (
+            <img
+              src={m.photoUrl}
+              alt=""
+              style={{ width: 32, height: 32, borderRadius: "50%", objectFit: "cover" }}
+            />
+          )}
+          <div>
+            <div style={{ fontWeight: 600 }}>{m.name}</div>
+            {m.memberNo && (
+              <div style={{ fontSize: 11, color: "var(--muted)" }}>{m.memberNo}</div>
+            )}
+          </div>
+        </div>
+      );
+    },
+  },
+  {
+    key: "role",
+    header: "Role",
+    render: (row) => (
+      <div>
+        <div>{String(row.roleHi || row.role || "")}</div>
+        <div style={{ fontSize: 11, color: "var(--muted)" }}>
+          {String(row.role ?? "")}
+        </div>
+      </div>
+    ),
+  },
+  {
+    key: "level",
+    header: "Level",
+    render: (row) => (
+      <span className="admin-badge admin-badge-neutral">
+        {String(row.level ?? "—")}
+      </span>
+    ),
+  },
+  {
+    key: "location",
+    header: "Location",
+    render: (row) => {
+      const parts = [
+        row.districtHi || row.district,
+        row.stateHi || row.state,
+      ].filter(Boolean);
+      return (
+        <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+          <MapPin size={12} />
+          {parts.join(", ") || "—"}
+        </span>
+      );
+    },
+  },
+  {
+    key: "status",
+    header: "Status",
+    render: (row) => {
+      const s = String(row.status ?? "PENDING");
+      const cls =
+        s === "ACTIVE"
+          ? "admin-badge-success"
+          : s === "REVOKED" || s === "EXPIRED"
+          ? "admin-badge-danger"
+          : "admin-badge-warning";
+      return <span className={`admin-badge ${cls}`}>{s}</span>;
+    },
+  },
+];
+
+export default function AppointmentsPage() {
+  const [rows, setRows] = useState<AppointmentRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<AppointmentRow | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  async function load() {
+    setLoading(true);
+    setError("");
+    try {
+      const result = await api.get<unknown>("/admin/appointments");
+      setRows(extractRows(result));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Unable to load appointments.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function handleApprove(row: AppointmentRow) {
+    const id = String(row._id ?? row.id ?? "");
+    if (!id) return;
+    setBusyId(id);
+    try {
+      await api.patch(`/admin/appointments/${id}/approve`, {});
+      await load();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Approve failed.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleRevoke(row: AppointmentRow) {
+    const id = String(row._id ?? row.id ?? "");
+    if (!id) return;
+    const reason = window.prompt("Revocation reason (optional):", "");
+    if (reason === null) return; // cancelled
+    setBusyId(id);
+    try {
+      await api.patch(`/admin/appointments/${id}/revoke`, { reason });
+      await load();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Revoke failed.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleDelete(row: AppointmentRow) {
+    const id = String(row._id ?? row.id ?? "");
+    if (!id) return;
+    if (!window.confirm("Delete this appointment? This cannot be undone.")) return;
+    setBusyId(id);
+    try {
+      await api.delete(`/admin/appointments/${id}`);
+      await load();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Delete failed.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  const tableColumns: Column<AppointmentRow>[] = [
+    ...columns,
+    {
+      key: "__actions",
+      header: "Actions",
+      render: (row) => {
+        const id = String(row._id ?? row.id ?? "");
+        const busy = busyId === id;
+        const isActive = row.status === "ACTIVE";
+        const isPending = row.status === "PENDING";
+
+        return (
+          <div style={{ display: "flex", gap: 6 }}>
+            {isPending && (
+              <button
+                type="button"
+                className="admin-btn admin-btn-success"
+                disabled={busy}
+                onClick={() => handleApprove(row)}
+                title="Approve — unlocks member's ID card"
+                style={{ padding: "4px 8px", fontSize: 11 }}
+              >
+                <CheckCircle size={13} /> Approve
+              </button>
+            )}
+            {isActive && (
+              <button
+                type="button"
+                className="admin-btn admin-btn-danger"
+                disabled={busy}
+                onClick={() => handleRevoke(row)}
+                title="Revoke — re-locks the card"
+                style={{ padding: "4px 8px", fontSize: 11 }}
+              >
+                <XCircle size={13} /> Revoke
+              </button>
+            )}
+            <button
+              type="button"
+              className="admin-btn admin-btn-outline"
+              onClick={() => setEditing(row)}
+              style={{ padding: "4px 8px" }}
+              title="Edit"
+            >
+              <Pencil size={13} />
+            </button>
+            <button
+              type="button"
+              className="admin-btn admin-btn-danger"
+              disabled={busy}
+              onClick={() => handleDelete(row)}
+              style={{ padding: "4px 8px" }}
+              title="Delete"
+            >
+              <Trash2 size={13} />
+            </button>
+          </div>
+        );
+      },
+    },
+  ];
+
   return (
-    <main>
-      <h1>Appointments</h1>
-    </main>
+    <div className="admin-page">
+      <PageHeader
+        title="Appointments"
+        description="Assign roles to members. Approved appointments unlock the member's ID card."
+      />
+
+      {error && (
+        <p className="admin-form-error" role="alert">
+          {error}
+        </p>
+      )}
+
+      <div className="admin-toolbar" style={{ justifyContent: "flex-end" }}>
+        <button
+          type="button"
+          className="admin-btn admin-btn-accent"
+          onClick={() => setCreating(true)}
+        >
+          <Plus size={14} style={{ marginRight: 6 }} />
+          New appointment
+        </button>
+      </div>
+
+      <DataTable columns={tableColumns} rows={rows} loading={loading} />
+
+      {creating && (
+        <AppointmentFormModal
+          mode="create"
+          onClose={() => setCreating(false)}
+          onSaved={async () => {
+            setCreating(false);
+            await load();
+          }}
+        />
+      )}
+
+      {editing && (
+        <AppointmentFormModal
+          mode="edit"
+          initial={editing}
+          onClose={() => setEditing(null)}
+          onSaved={async () => {
+            setEditing(null);
+            await load();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Form modal
+// ---------------------------------------------------------------------------
+function AppointmentFormModal({
+  mode,
+  initial,
+  onClose,
+  onSaved,
+}: {
+  mode: "create" | "edit";
+  initial?: AppointmentRow;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [memberId, setMemberId] = useState<string>(
+    String((initial as any)?.member?._id ?? "")
+  );
+  const [role, setRole] = useState(String(initial?.role ?? ""));
+  const [roleHi, setRoleHi] = useState(String(initial?.roleHi ?? ""));
+  const [level, setLevel] = useState(String(initial?.level ?? "District"));
+  const [levelHi, setLevelHi] = useState(String(initial?.levelHi ?? ""));
+  const [state, setState] = useState(String(initial?.state ?? ""));
+  const [stateHi, setStateHi] = useState(String(initial?.stateHi ?? ""));
+  const [district, setDistrict] = useState(String(initial?.district ?? ""));
+  const [districtHi, setDistrictHi] = useState(String(initial?.districtHi ?? ""));
+  const [startDate, setStartDate] = useState(
+    initial?.startDate ? new Date(String(initial.startDate)).toISOString().slice(0, 10) : ""
+  );
+  const [endDate, setEndDate] = useState(
+    initial?.endDate ? new Date(String(initial.endDate)).toISOString().slice(0, 10) : ""
+  );
+  const [note, setNote] = useState(String(initial?.note ?? ""));
+
+  const [members, setMembers] = useState<
+    Array<{ _id: string; name: string; memberNo?: string; email?: string }>
+  >([]);
+
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch(
+      `${
+        process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api/v1"
+      }/admin/members/list`,
+      { credentials: "include" }
+    )
+      .then((r) => r.json())
+      .then((payload) => {
+        if (payload?.success && Array.isArray(payload.data)) {
+          setMembers(payload.data);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!memberId || !role.trim()) {
+      setError("Member and Role are required.");
+      return;
+    }
+    setSaving(true);
+    setError(null);
+
+    const payload: Record<string, unknown> = {
+      role,
+      roleHi,
+      level,
+      levelHi,
+      state,
+      stateHi,
+      district,
+      districtHi,
+      startDate: startDate ? new Date(startDate) : new Date(),
+      endDate: endDate ? new Date(endDate) : null,
+      note,
+    };
+    if (mode === "create") payload.member = memberId;
+
+    try {
+      if (mode === "create") {
+        await api.post("/admin/appointments", payload);
+      } else {
+        const id = String(initial?._id ?? initial?.id ?? "");
+        if (!id) throw new Error("Missing record ID");
+        await api.patch(`/admin/appointments/${id}`, payload);
+      }
+      onSaved();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Save failed.");
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="admin-modal-overlay" role="dialog" aria-modal="true">
+      <div className="admin-modal" style={{ maxWidth: 720 }}>
+        <div className="admin-modal-header">
+          <h2 className="admin-modal-title">
+            {mode === "create" ? "New appointment" : "Edit appointment"}
+          </h2>
+        </div>
+        <form
+          className="admin-modal-body admin-form"
+          onSubmit={handleSubmit}
+          style={{ maxHeight: "80vh", overflowY: "auto" }}
+        >
+          {mode === "create" && (
+            <div className="admin-form-group">
+              <label className="admin-form-label" htmlFor="memberId">
+                Member *
+              </label>
+              <select
+                id="memberId"
+                className="admin-form-select"
+                value={memberId}
+                onChange={(e) => setMemberId(e.target.value)}
+                required
+              >
+                <option value="">— Select a member —</option>
+                {members.map((m) => (
+                  <option key={m._id} value={m._id}>
+                    {m.name}
+                    {m.memberNo ? ` (${m.memberNo})` : ""}
+                    {m.email ? ` — ${m.email}` : ""}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div className="admin-form-group">
+            <label className="admin-form-label" htmlFor="role">
+              Role (English) *
+            </label>
+            <input
+              id="role"
+              className="admin-form-input"
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
+              placeholder="District Coordinator"
+              required
+            />
+          </div>
+          <div className="admin-form-group">
+            <label className="admin-form-label" htmlFor="roleHi">
+              Role (Hindi)
+            </label>
+            <input
+              id="roleHi"
+              className="admin-form-input"
+              value={roleHi}
+              onChange={(e) => setRoleHi(e.target.value)}
+              placeholder="जिला संयोजक"
+            />
+          </div>
+
+          <div className="admin-form-group">
+            <label className="admin-form-label" htmlFor="level">
+              Level *
+            </label>
+            <select
+              id="level"
+              className="admin-form-select"
+              value={level}
+              onChange={(e) => setLevel(e.target.value)}
+              required
+            >
+              <option value="National">National</option>
+              <option value="State">State</option>
+              <option value="District">District</option>
+              <option value="Block">Block</option>
+            </select>
+          </div>
+          <div className="admin-form-group">
+            <label className="admin-form-label" htmlFor="levelHi">
+              Level (Hindi)
+            </label>
+            <input
+              id="levelHi"
+              className="admin-form-input"
+              value={levelHi}
+              onChange={(e) => setLevelHi(e.target.value)}
+              placeholder="राष्ट्रीय, राज्य, जिला, ब्लॉक"
+            />
+          </div>
+
+          <div className="admin-form-group">
+            <label className="admin-form-label" htmlFor="state">
+              State (English)
+            </label>
+            <input
+              id="state"
+              className="admin-form-input"
+              value={state}
+              onChange={(e) => setState(e.target.value)}
+              placeholder="Haryana"
+            />
+          </div>
+          <div className="admin-form-group">
+            <label className="admin-form-label" htmlFor="stateHi">
+              State (Hindi)
+            </label>
+            <input
+              id="stateHi"
+              className="admin-form-input"
+              value={stateHi}
+              onChange={(e) => setStateHi(e.target.value)}
+              placeholder="हरियाणा"
+            />
+          </div>
+
+          <div className="admin-form-group">
+            <label className="admin-form-label" htmlFor="district">
+              District (English)
+            </label>
+            <input
+              id="district"
+              className="admin-form-input"
+              value={district}
+              onChange={(e) => setDistrict(e.target.value)}
+              placeholder="Faridabad"
+            />
+          </div>
+          <div className="admin-form-group">
+            <label className="admin-form-label" htmlFor="districtHi">
+              District (Hindi)
+            </label>
+            <input
+              id="districtHi"
+              className="admin-form-input"
+              value={districtHi}
+              onChange={(e) => setDistrictHi(e.target.value)}
+              placeholder="फरीदाबाद"
+            />
+          </div>
+
+          <div className="admin-form-group">
+            <label className="admin-form-label" htmlFor="startDate">
+              Start date
+            </label>
+            <input
+              id="startDate"
+              type="date"
+              className="admin-form-input"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+            />
+          </div>
+          <div className="admin-form-group">
+            <label className="admin-form-label" htmlFor="endDate">
+              End date (leave empty for ongoing)
+            </label>
+            <input
+              id="endDate"
+              type="date"
+              className="admin-form-input"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+            />
+          </div>
+
+          <div className="admin-form-group">
+            <label className="admin-form-label" htmlFor="note">
+              Note (optional, admin-only)
+            </label>
+            <textarea
+              id="note"
+              className="admin-form-textarea"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              style={{ minHeight: 70 }}
+            />
+          </div>
+
+          {mode === "create" && (
+            <p className="admin-form-help">
+              The appointment will be created in <strong>PENDING</strong> status.
+              Approve it from the list to unlock the member's ID card.
+            </p>
+          )}
+
+          {error && <p className="admin-form-error" role="alert">{error}</p>}
+
+          <div className="admin-modal-footer" style={{ padding: 0 }}>
+            <button
+              type="button"
+              className="admin-btn admin-btn-outline"
+              onClick={onClose}
+              disabled={saving}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="admin-btn admin-btn-accent"
+              disabled={saving}
+            >
+              {saving ? "Saving…" : mode === "create" ? "Create" : "Save changes"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   );
 }

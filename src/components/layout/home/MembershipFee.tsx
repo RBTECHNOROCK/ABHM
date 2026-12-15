@@ -1,115 +1,216 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Check, ArrowRight, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import styles from "./MembershipFee.module.css";
 
+// Match the backend MembershipPlan shape
+interface ApiPlan {
+  _id: string;
+  name: string;
+  slug: string;
+  amount: number;
+  currency: string;
+  description?: string;
+  benefits?: string[];
+  validityDays: number | null;
+  isActive: boolean;
+}
+
+// Shape the component renders
+interface DisplayPlan {
+  id: string;
+  titleHi: string;
+  titleEn: string;
+  price: string;
+  descHi: string;
+  descEn: string;
+  featuresHi: string[];
+  featuresEn: string[];
+  popular: boolean;
+}
+
+// Optional: per-plan Hindi overrides. Backend has no Hindi fields,
+// so these are keyed by slug and merged in.
+const HINDI_OVERRIDES: Record<
+  string,
+  { titleHi: string; descHi: string; featuresHi: string[] }
+> = {
+  "general-membership": {
+    titleHi: "सामान्य सदस्य",
+    descHi: "संगठन से जुड़ने और बुनियादी गतिविधियों में सहभागिता का अवसर।",
+    featuresHi: [
+      "डिजिटल सदस्यता कार्ड",
+      "संगठन की गतिविधियों की जानकारी",
+      "वार्षिक रिपोर्ट प्राप्त करें",
+    ],
+  },
+  "active-membership": {
+    titleHi: "सक्रिय सदस्य",
+    descHi: "सक्रिय भागीदारी, कार्यक्रमों में भाग लेने और स्थानीय नेतृत्व का अवसर।",
+    featuresHi: [
+      "सभी सामान्य सुविधाएँ",
+      "कार्यक्रमों में प्राथमिकता",
+      "स्थानीय बैठकों में भागीदारी",
+      "विशेष प्रशिक्षण सत्र",
+    ],
+  },
+  "lifetime-membership": {
+    titleHi: "आजीवन सदस्य",
+    descHi: "संगठन के प्रति दीर्घकालिक प्रतिबद्धता और निर्णय लेने की प्रक्रिया में भागीदारी।",
+    featuresHi: [
+      "सभी सक्रिय सुविधाएँ",
+      "आजीवन सदस्यता (कोई नवीनीकरण नहीं)",
+      "वार्षिक सम्मेलन में आमंत्रण",
+      "संगठन के नेतृत्व में भागीदारी",
+    ],
+  },
+};
+
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api/v1";
+
 export function MembershipFee() {
-  const { locale, tr } = useLanguage();
+  const { locale } = useLanguage();
   const isHindi = locale === "hi";
+
+  const [plans, setPlans] = useState<DisplayPlan[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const ui = {
     eyebrow: isHindi ? "सदस्यता शुल्क" : "MEMBERSHIP FEES",
     title: isHindi ? "सदस्यता के प्रकार एवं शुल्क" : "Membership Types & Fees",
-    desc: isHindi 
+    desc: isHindi
       ? "संगठन के उद्देश्यों को साकार करने के लिए अपनी सुविधानुसार सदस्यता चुनें और अभी जुड़ें।"
       : "Choose the membership tier that suits you best and join us today to help realize the organization's goals.",
     joinBtn: isHindi ? "सदस्यता लें" : "Join Now",
     popular: isHindi ? "सर्वाधिक लोकप्रिय" : "MOST POPULAR",
+    loading: isHindi ? "योजनाएँ लोड हो रही हैं..." : "Loading plans...",
+    error: isHindi ? "योजनाएँ लोड नहीं हो सकीं" : "Couldn't load plans",
+    noPlans: isHindi ? "कोई सक्रिय योजना उपलब्ध नहीं" : "No active plans available",
+    validityLifetime: isHindi ? "आजीवन" : "Lifetime",
+    validityYear: isHindi ? "वर्ष" : "year",
+    validityYears: isHindi ? "वर्ष" : "years",
+    validityDays: isHindi ? "दिन" : "days",
   };
 
-  const plans = [
-    {
-      id: "general",
-      titleHi: "सामान्य सदस्य",
-      titleEn: "General Member",
-      price: "101",
-      descHi: "संगठन से जुड़ने और बुनियादी गतिविधियों में सहभागिता का अवसर।",
-      descEn: "An opportunity to connect with the organization and participate in basic activities.",
-      featuresHi: ["डिजिटल सदस्यता कार्ड", "संगठन की गतिविधियों की जानकारी", "वार्षिक रिपोर्ट प्राप्त करें"],
-      featuresEn: ["Digital Membership Card", "Updates on organization activities", "Receive annual reports"],
-      popular: false,
-    },
-    {
-      id: "active",
-      titleHi: "सक्रिय सदस्य",
-      titleEn: "Active Member",
-      price: "501",
-      descHi: "सक्रिय भागीदारी, कार्यक्रमों में भाग लेने और स्थानीय नेतृत्व का अवसर।",
-      descEn: "Active participation, opportunities to join events, and local leadership roles.",
-      featuresHi: ["सभी सामान्य सुविधाएँ", "कार्यक्रमों में प्राथमिकता", "स्थानीय बैठकों में भागीदारी", "विशेष प्रशिक्षण सत्र"],
-      featuresEn: ["All General benefits", "Priority in events", "Participate in local meetings", "Special training sessions"],
-      popular: true,
-    },
-    {
-      id: "life",
-      titleHi: "आजीवन सदस्य",
-      titleEn: "Life Member",
-      price: "2100",
-      descHi: "संगठन के प्रति दीर्घकालिक प्रतिबद्धता और निर्णय लेने की प्रक्रिया में भागीदारी।",
-      descEn: "Long-term commitment to the organization and participation in decision-making processes.",
-      featuresHi: ["सभी सक्रिय सुविधाएँ", "आजीवन सदस्यता (कोई नवीनीकरण नहीं)", "वार्षिक सम्मेलन में आमंत्रण", "संगठन के नेतृत्व में भागीदारी"],
-      featuresEn: ["All Active benefits", "Lifetime membership (no renewal)", "Invitation to annual convention", "Participation in organization leadership"],
-      popular: false,
-    }
-  ];
+  useEffect(() => {
+    let active = true;
+
+    fetch(`${API_URL}/membership-plans`, { credentials: "include", cache: "no-store" })
+      .then((res) => res.json())
+      .then((payload) => {
+        if (!active) return;
+        if (!payload?.success || !Array.isArray(payload.data)) {
+          throw new Error(payload?.message || "Invalid response");
+        }
+
+        const mapped: DisplayPlan[] = payload.data.map((p: ApiPlan, idx: number) => {
+          const hindi = HINDI_OVERRIDES[p.slug];
+          return {
+            id: p.slug,
+            titleEn: p.name,
+            titleHi: hindi?.titleHi ?? p.name,
+            price: String(p.amount),
+            descEn: p.description ?? "",
+            descHi: hindi?.descHi ?? p.description ?? "",
+            featuresEn: p.benefits ?? [],
+            featuresHi: hindi?.featuresHi ?? p.benefits ?? [],
+            // Mark the middle-priced plan as "popular" — or hard-code by slug
+            popular: idx === 1,
+          };
+        });
+
+        setPlans(mapped);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err.message || "Failed to load plans");
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <section className={styles.section}>
       <div className={styles.container}>
-        
-        {/* Header */}
         <div className={styles.header}>
           <span className={styles.eyebrow}>{ui.eyebrow}</span>
           <h2 className={styles.title}>{ui.title}</h2>
           <p className={styles.subtitle}>{ui.desc}</p>
         </div>
 
-        {/* Pricing Cards */}
-        <div className={styles.grid}>
-          {plans.map((plan) => (
-            <div 
-              key={plan.id} 
-              className={`${styles.card} ${plan.popular ? styles.popularCard : ""}`}
-            >
-              {plan.popular && (
-                <div className={styles.popularBadge}>
-                  <ShieldCheck size={14} />
-                  {ui.popular}
+        {loading && (
+          <p className={styles.subtitle} style={{ textAlign: "center" }}>
+            {ui.loading}
+          </p>
+        )}
+
+        {error && !loading && (
+          <p className={styles.subtitle} style={{ textAlign: "center", color: "#dc2626" }}>
+            {ui.error}: {error}
+          </p>
+        )}
+
+        {!loading && !error && plans.length === 0 && (
+          <p className={styles.subtitle} style={{ textAlign: "center" }}>
+            {ui.noPlans}
+          </p>
+        )}
+
+        {!loading && !error && plans.length > 0 && (
+          <div className={styles.grid}>
+            {plans.map((plan) => (
+              <div
+                key={plan.id}
+                className={`${styles.card} ${plan.popular ? styles.popularCard : ""}`}
+              >
+                {plan.popular && (
+                  <div className={styles.popularBadge}>
+                    <ShieldCheck size={14} />
+                    {ui.popular}
+                  </div>
+                )}
+
+                <h3 className={styles.planTitle}>
+                  {isHindi ? plan.titleHi : plan.titleEn}
+                </h3>
+
+                <p className={styles.planDesc}>
+                  {isHindi ? plan.descHi : plan.descEn}
+                </p>
+
+                <div className={styles.priceBox}>
+                  <span className={styles.currency}>₹</span>
+                  <span className={styles.price}>{plan.price}</span>
+                  <span className={styles.period}>
+                    / {isHindi ? "सदस्यता" : "membership"}
+                  </span>
                 </div>
-              )}
 
-              <h3 className={styles.planTitle}>
-                {isHindi ? plan.titleHi : plan.titleEn}
-              </h3>
-              
-              <p className={styles.planDesc}>
-                {isHindi ? plan.descHi : plan.descEn}
-              </p>
+                <ul className={styles.featureList}>
+                  {(isHindi ? plan.featuresHi : plan.featuresEn).map((feature, idx) => (
+                    <li key={idx}>
+                      <Check size={16} className={styles.checkIcon} />
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
 
-              <div className={styles.priceBox}>
-                <span className={styles.currency}>₹</span>
-                <span className={styles.price}>{plan.price}</span>
-                <span className={styles.period}>/ {isHindi ? "सदस्यता" : "membership"}</span>
+                <Link href={`/join-us?plan=${plan.id}`} className={styles.joinBtn}>
+                  {ui.joinBtn} <ArrowRight size={16} />
+                </Link>
               </div>
-
-              <ul className={styles.featureList}>
-                {(isHindi ? plan.featuresHi : plan.featuresEn).map((feature, idx) => (
-                  <li key={idx}>
-                    <Check size={16} className={styles.checkIcon} />
-                    {feature}
-                  </li>
-                ))}
-              </ul>
-
-              <Link href="/join-us" className={styles.joinBtn}>
-                {ui.joinBtn} <ArrowRight size={16} />
-              </Link>
-            </div>
-          ))}
-        </div>
-
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

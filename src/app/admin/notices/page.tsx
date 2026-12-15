@@ -1,240 +1,370 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Plus, Trash2, Pencil, AlertCircle } from "lucide-react";
-import PageHeader from "@/components/admin/PageHeader";
-import DataTable from "@/components/admin/DataTable";
-import Toast from "@/components/admin/Toast";
+import { useState } from "react";
+import AdminModulePage, {
+  type FieldConfig,
+} from "@/components/admin/AdminModulePage";
+import type { Column } from "@/components/admin/DataTable";
 
-interface Notice {
-  _id: string;
-  title: string;
-  category: string;
-  status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
-  publishAt?: string;
-  createdAt: string;
+interface Row {
+  _id?: string;
+  id?: string;
+  [key: string]: unknown;
 }
 
-const pill = (s: string) => {
-  const c = s === "PUBLISHED" ? { bg: "#dcfce7", fg: "#166534" }
-    : s === "DRAFT" ? { bg: "#fef3c7", fg: "#92400e" }
-    : { bg: "#f1f5f9", fg: "#475569" };
-  return <span style={{ background: c.bg, color: c.fg, padding: "3px 10px",
-                        borderRadius: 999, fontSize: 12, fontWeight: 600 }}>{s}</span>;
-};
-
-const emptyForm = {
-  title: "", summary: "", content: "",
-  category: "NOTICE", status: "DRAFT", publishAt: "",
-};
-
-export default function NoticesPage() {
-  const [rows, setRows] = useState<Notice[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [showForm, setShowForm] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState(emptyForm);
-  const [busy, setBusy] = useState(false);
-  const [toast, setToast] = useState<{ msg: string; tone: "success" | "error" } | null>(null);
-
-  async function load() {
-    setLoading(true); setError(null);
-    try {
-      const res = await fetch("/api/notices?admin=true", { credentials: "include" });
-      const json = await res.json();
-      if (json.success) setRows(json.data);
-      else setError(json.error ?? "Failed to load");
-    } catch { setError("Network error"); }
-    finally { setLoading(false); }
-  }
-
-  useEffect(() => { load(); }, []);
-
-  function openCreate() {
-    setEditingId(null);
-    setForm(emptyForm);
-    setShowForm(true);
-  }
-
-  function openEdit(n: Notice) {
-    setEditingId(n._id);
-    setForm({
-      title: n.title, summary: "", content: "",
-      category: n.category, status: n.status,
-      publishAt: n.publishAt?.slice(0, 16) ?? "",
-    });
-    setShowForm(true);
-  }
-
-  async function save() {
-    setBusy(true);
-    try {
-      const isEdit = !!editingId;
-      const body: Record<string, unknown> = {
-        title: form.title,
-        content: form.content,
-        category: form.category,
-        status: form.status,
-      };
-      if (form.summary) body.summary = form.summary;
-      if (form.publishAt) body.publishAt = new Date(form.publishAt).toISOString();
-
-      const res = await fetch(
-        isEdit ? `/api/notices/${editingId}` : "/api/notices",
-        {
-          method: isEdit ? "PATCH" : "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify(body),
-        },
+// ---------------------------------------------------------------------------
+// Column definitions — matches the Notice model
+// ---------------------------------------------------------------------------
+const columns: Column<Row>[] = [
+  { key: "title", header: "Title" },
+  {
+    key: "titleHi",
+    header: "Title (Hindi)",
+    render: (row) => {
+      const t = (row as Record<string, unknown>).titleHi;
+      return t ? String(t) : "—";
+    },
+  },
+  {
+    key: "category",
+    header: "Category",
+    render: (row) => {
+      const c = (row as Record<string, unknown>).category;
+      if (!c) return "—";
+      return (
+        <span className="admin-badge admin-badge-neutral">
+          {String(c)}
+        </span>
       );
-      const json = await res.json();
-      if (!json.success) {
-        setToast({ msg: json.error ?? "Save failed", tone: "error" });
-      } else {
-        setToast({ msg: isEdit ? "Notice updated" : "Notice created", tone: "success" });
-        setShowForm(false);
-        load();
+    },
+  },
+  {
+    key: "isPublished",
+    header: "Status",
+    render: (row) => {
+      const pub = Boolean((row as Record<string, unknown>).isPublished);
+      return (
+        <span
+          className={`admin-badge ${
+            pub ? "admin-badge-success" : "admin-badge-warning"
+          }`}
+        >
+          {pub ? "Published" : "Draft"}
+        </span>
+      );
+    },
+  },
+  {
+    key: "attachmentUrl",
+    header: "Attachment",
+    render: (row) => {
+      const url = (row as Record<string, unknown>).attachmentUrl;
+      if (!url) return "—";
+      return (
+        <a
+          href={String(url)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="admin-btn admin-btn-outline"
+          style={{ padding: "4px 8px", fontSize: 11 }}
+        >
+          Open
+        </a>
+      );
+    },
+  },
+  {
+    key: "publishAt",
+    header: "Publish at",
+    render: (row) => {
+      const d = (row as Record<string, unknown>).publishAt;
+      if (!d) return "Immediate";
+      try {
+        return new Date(String(d)).toLocaleString();
+      } catch {
+        return "—";
       }
-    } catch { setToast({ msg: "Network error", tone: "error" }); }
-    finally { setBusy(false); }
-  }
+    },
+  },
+  {
+    key: "createdAt",
+    header: "Created",
+    render: (row) => {
+      const d = (row as Record<string, unknown>).createdAt;
+      if (!d) return "—";
+      try {
+        return new Date(String(d)).toLocaleDateString();
+      } catch {
+        return "—";
+      }
+    },
+  },
+];
 
-  async function remove(id: string) {
-    if (!confirm("Delete this notice?")) return;
-    try {
-      const res = await fetch(`/api/notices/${id}`, { method: "DELETE", credentials: "include" });
-      const json = await res.json();
-      if (json.success) {
-        setToast({ msg: "Notice deleted", tone: "success" });
-        setRows((r) => r.filter((x) => x._id !== id));
-      } else setToast({ msg: json.error ?? "Delete failed", tone: "error" });
-    } catch { setToast({ msg: "Network error", tone: "error" }); }
+// ---------------------------------------------------------------------------
+// Form fields — matches the Notice model exactly
+// ---------------------------------------------------------------------------
+const fields: FieldConfig[] = [
+  { name: "title", label: "Title (English)", type: "text", required: true },
+  { name: "titleHi", label: "Title (Hindi)", type: "text" },
+  { name: "body", label: "Body (English)", type: "textarea" },
+  { name: "bodyHi", label: "Body (Hindi)", type: "textarea" },
+  {
+    name: "category",
+    label: "Category",
+    type: "text",
+    help: "e.g. Notice, Circular, Event, Membership",
+  },
+  {
+    name: "attachmentUrl",
+    label: "Attachment URL",
+    type: "text",
+    help: "Paste a Cloudinary URL or any hosted file link (PDF, image).",
+  },
+  {
+    name: "attachmentPublicId",
+    label: "Attachment Public ID",
+    type: "text",
+    help: "Cloudinary public_id — used to clean up the asset on delete.",
+  },
+  {
+    name: "isPublished",
+    label: "Published",
+    type: "checkbox",
+    help: "Only published notices appear on the public site.",
+  },
+  {
+    name: "publishAt",
+    label: "Publish at (leave empty for immediate)",
+    type: "date",
+    help: "Schedule the notice to become visible at a future date.",
+  },
+];
+
+// ---------------------------------------------------------------------------
+// Helper: coerce unknown to a safe ReactNode string
+// ---------------------------------------------------------------------------
+function toText(value: unknown): string {
+  if (value == null || value === "") return "—";
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") {
+    return String(value);
   }
+  try {
+    return String(value);
+  } catch {
+    return "—";
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Page component
+// ---------------------------------------------------------------------------
+export default function NoticesPage() {
+  const [viewing, setViewing] = useState<Row | null>(null);
+
+  const tableColumns: Column<Row>[] = [
+    ...columns,
+    {
+      key: "__view",
+      header: "View",
+      render: (row: Row) => (
+        <button
+          type="button"
+          className="admin-btn admin-btn-outline"
+          onClick={() => setViewing(row)}
+        >
+          View more
+        </button>
+      ),
+    },
+  ];
 
   return (
-    <div>
-      <PageHeader
+    <>
+      <AdminModulePage
         title="Notices"
-        subtitle="Create and manage notices, circulars, and events"
-        action={
-          <button onClick={openCreate} style={{
-            display: "flex", gap: 8, alignItems: "center",
-            padding: "10px 16px", borderRadius: 8,
-            background: "#0f172a", color: "#fff", border: 0,
-            cursor: "pointer", fontSize: 14,
-          }}><Plus size={16} /> New Notice</button>
-        }
+        description="Manage notices and circulars. Only published notices appear on the public site."
+        endpoint="/admin/notices"
+        columns={tableColumns}
+        fields={fields}
       />
 
-      {error && (
-        <div style={{ background: "#fee2e2", color: "#991b1b", padding: 12,
-                      borderRadius: 8, marginBottom: 16, display: "flex", gap: 8 }}>
-          <AlertCircle size={18} /> {error}
-        </div>
-      )}
-
-      <DataTable<Notice>
-        rowKey={(r) => r._id}
-        rows={rows}
-        loading={loading}
-        empty="No notices yet"
-        columns={[
-          { key: "title", label: "Title", render: (r) => <strong>{r.title}</strong> },
-          { key: "category", label: "Category" },
-          { key: "status", label: "Status", render: (r) => pill(r.status) },
-          { key: "publishAt", label: "Publish At",
-            render: (r) => r.publishAt ? new Date(r.publishAt).toLocaleDateString("en-IN") : "—" },
-          { key: "actions", label: "", render: (r) => (
-              <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
-                <button onClick={() => openEdit(r)}
-                        style={{ background: "transparent", border: "1px solid #e5e7eb",
-                                 borderRadius: 6, padding: 6, cursor: "pointer" }}>
-                  <Pencil size={14} />
-                </button>
-                <button onClick={() => remove(r._id)}
-                        style={{ background: "transparent", border: "1px solid #fecaca",
-                                 borderRadius: 6, padding: 6, color: "#dc2626", cursor: "pointer" }}>
-                  <Trash2 size={14} />
-                </button>
-              </div>
-            )},
-        ]}
-      />
-
-      {showForm && (
-        <div style={{
-          position: "fixed", inset: 0, background: "rgba(15,23,42,0.5)",
-          zIndex: 80, display: "flex", alignItems: "center",
-          justifyContent: "center", padding: 16,
-        }}>
-          <div style={{ background: "#fff", borderRadius: 12,
-                        maxWidth: 560, width: "100%", maxHeight: "90vh",
-                        overflowY: "auto", padding: 24 }}>
-            <h2 style={{ marginTop: 0 }}>{editingId ? "Edit" : "New"} Notice</h2>
-            {(["title", "summary", "content"] as const).map((f) => (
-              <div key={f} style={{ marginBottom: 12 }}>
-                <label style={{ display: "block", fontSize: 13, marginBottom: 4,
-                                textTransform: "capitalize" }}>{f}</label>
-                {f === "content" ? (
-                  <textarea value={form[f]} onChange={(e) => setForm({ ...form, [f]: e.target.value })}
-                            rows={6} style={{ width: "100%", padding: 10, borderRadius: 8,
-                                              border: "1px solid #e5e7eb", fontSize: 14,
-                                              boxSizing: "border-box" }} />
-                ) : (
-                  <input value={form[f]} onChange={(e) => setForm({ ...form, [f]: e.target.value })}
-                         style={{ width: "100%", padding: 10, borderRadius: 8,
-                                  border: "1px solid #e5e7eb", fontSize: 14,
-                                  boxSizing: "border-box" }} />
-                )}
-              </div>
-            ))}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
-              <div>
-                <label style={{ display: "block", fontSize: 13, marginBottom: 4 }}>Category</label>
-                <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}
-                        style={{ width: "100%", padding: 10, borderRadius: 8, border: "1px solid #e5e7eb" }}>
-                  <option value="NOTICE">NOTICE</option>
-                  <option value="CIRCULAR">CIRCULAR</option>
-                  <option value="EVENT">EVENT</option>
-                </select>
-              </div>
-              <div>
-                <label style={{ display: "block", fontSize: 13, marginBottom: 4 }}>Status</label>
-                <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}
-                        style={{ width: "100%", padding: 10, borderRadius: 8, border: "1px solid #e5e7eb" }}>
-                  <option value="DRAFT">DRAFT</option>
-                  <option value="PUBLISHED">PUBLISHED</option>
-                  <option value="ARCHIVED">ARCHIVED</option>
-                </select>
-              </div>
-            </div>
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ display: "block", fontSize: 13, marginBottom: 4 }}>Publish At</label>
-              <input type="datetime-local" value={form.publishAt}
-                     onChange={(e) => setForm({ ...form, publishAt: e.target.value })}
-                     style={{ width: "100%", padding: 10, borderRadius: 8,
-                              border: "1px solid #e5e7eb", boxSizing: "border-box" }} />
-            </div>
-            <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-              <button onClick={() => setShowForm(false)} disabled={busy}
-                      style={{ padding: "10px 16px", borderRadius: 8,
-                               border: "1px solid #e5e7eb", background: "#fff",
-                               cursor: "pointer" }}>Cancel</button>
-              <button onClick={save} disabled={busy}
-                      style={{ padding: "10px 16px", borderRadius: 8, border: 0,
-                               background: "#0f172a", color: "#fff",
-                               cursor: busy ? "wait" : "pointer" }}>
-                {busy ? "Saving…" : "Save"}
+      {viewing && (
+        <div
+          className="admin-modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setViewing(null)}
+        >
+          <div
+            className="admin-modal"
+            style={{ maxWidth: 720 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="admin-modal-header">
+              <h2 className="admin-modal-title">
+                {toText(viewing.title)}
+              </h2>
+              <button
+                type="button"
+                className="admin-btn admin-btn-outline"
+                onClick={() => setViewing(null)}
+              >
+                Close
               </button>
+            </div>
+
+            <div className="admin-modal-body">
+              <dl
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "140px 1fr",
+                  gap: "12px 16px",
+                  margin: 0,
+                  fontSize: 13,
+                }}
+              >
+                <MetaRow label="Title (EN)" value={toText(viewing.title)} />
+                <MetaRow label="Title (HI)" value={toText(viewing.titleHi)} />
+                <MetaRow label="Category" value={toText(viewing.category)} />
+                <MetaRow
+                  label="Status"
+                  value={
+                    <span
+                      className={`admin-badge ${
+                        viewing.isPublished
+                          ? "admin-badge-success"
+                          : "admin-badge-warning"
+                      }`}
+                    >
+                      {viewing.isPublished ? "Published" : "Draft"}
+                    </span>
+                  }
+                />
+                <MetaRow
+                  label="Publish at"
+                  value={
+                    viewing.publishAt
+                      ? new Date(String(viewing.publishAt)).toLocaleString()
+                      : "Immediate"
+                  }
+                />
+                <MetaRow
+                  label="Created"
+                  value={
+                    viewing.createdAt
+                      ? new Date(String(viewing.createdAt)).toLocaleString()
+                      : "—"
+                  }
+                />
+                <MetaRow
+                  label="Updated"
+                  value={
+                    viewing.updatedAt
+                      ? new Date(String(viewing.updatedAt)).toLocaleString()
+                      : "—"
+                  }
+                />
+                <MetaRow
+                  label="Attachment"
+                  value={
+                    viewing.attachmentUrl ? (
+                      <a
+                        href={String(viewing.attachmentUrl)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="admin-btn admin-btn-outline"
+                        style={{ padding: "4px 8px", fontSize: 11 }}
+                      >
+                        Open attachment
+                      </a>
+                    ) : (
+                      "—"
+                    )
+                  }
+                />
+              </dl>
+
+              <hr
+                style={{
+                  border: 0,
+                  borderTop: "1px solid var(--border)",
+                  margin: "20px 0",
+                }}
+              />
+
+              <div style={{ marginBottom: 16 }}>
+                <h4
+                  style={{
+                    margin: "0 0 6px",
+                    color: "var(--navy)",
+                    fontSize: 13,
+                  }}
+                >
+                  Body (English)
+                </h4>
+                <p
+                  style={{
+                    margin: 0,
+                    whiteSpace: "pre-line",
+                    color: "var(--text)",
+                    fontSize: 13,
+                    lineHeight: 1.7,
+                  }}
+                >
+                  {toText(viewing.body)}
+                </p>
+              </div>
+
+              {Boolean(viewing.bodyHi) && (
+                <div>
+                  <h4
+                    style={{
+                      margin: "0 0 6px",
+                      color: "var(--navy)",
+                      fontSize: 13,
+                    }}
+                  >
+                    Body (Hindi)
+                  </h4>
+                  <p
+                    style={{
+                      margin: 0,
+                      whiteSpace: "pre-line",
+                      color: "var(--text)",
+                      fontSize: 13,
+                      lineHeight: 1.7,
+                    }}
+                  >
+                    {toText(viewing.bodyHi)}
+                  </p>
+                </div>
+              )}
             </div>
           </div>
         </div>
       )}
+    </>
+  );
+}
 
-      <Toast message={toast?.msg ?? null} tone={toast?.tone}
-             onClose={() => setToast(null)} />
-    </div>
+// ---------------------------------------------------------------------------
+// MetaRow — value is ReactNode; callers pass strings, JSX, or "—"
+// ---------------------------------------------------------------------------
+function MetaRow({
+  label,
+  value,
+}: {
+  label: string;
+  value: React.ReactNode;
+}) {
+  return (
+    <>
+      <dt style={{ color: "var(--muted)", fontWeight: 600 }}>{label}</dt>
+      <dd style={{ margin: 0, color: "var(--text)" }}>
+        {value == null || value === "" ? "—" : value}
+      </dd>
+    </>
   );
 }

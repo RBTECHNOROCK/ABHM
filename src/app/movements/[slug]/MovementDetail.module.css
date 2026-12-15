@@ -1,0 +1,283 @@
+.article {
+  max-width: 860px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 16px;
+  padding: 32px 40px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #e87b27;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  margin-bottom: 20px;
+}
+
+.backLink:hover {
+  opacity: 0.8;
+}
+
+.imageWrapper {
+  margin: 0 -40px 24px;
+  overflow: hidden;
+  max-height: 420px;
+}
+
+.coverImage {
+  width: 100%;
+  height: auto;
+  max-height: 420px;
+  object-fit: cover;
+  display: block;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding-bottom: 20px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 14px;
+  color: #64748b;
+}
+
+.metaItem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.shareButton {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: transparent;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #475569;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.shareButton:hover {
+  border-color: #e87b27;
+  color: #e87b27;
+}
+
+.content {
+  font-size: 16px;
+  line-height: 1.8;
+  color: #334155;
+}
+
+.lead {
+  font-size: 18px;
+  line-height: 1.75;
+  color: #334155;
+  white-space: pre-line;
+  margin: 0 0 24px;
+}
+
+.updates {
+  margin: 40px 0;
+  padding-top: 32px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.updatesTitle {
+  margin: 0 0 20px;
+  color: #15274b;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  padding-left: 24px;
+}
+
+.timeline::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  background: #e2e8f0;
+}
+
+.timelineItem {
+  position: relative;
+  padding-bottom: 28px;
+}
+
+.timelineItem:last-child {
+  padding-bottom: 0;
+}
+
+.timelineDot {
+  position: absolute;
+  left: -24px;
+  top: 6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid #e87b27;
+}
+
+.timelineContent {
+  padding-left: 8px;
+}
+
+.timelineDate {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: #e87b27;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.timelineHeading {
+  margin: 0 0 6px;
+  color: #15274b;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.timelineDesc {
+  margin: 0;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.cta {
+  margin-top: 40px;
+  padding: 24px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.ctaButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 20px;
+  background: #e87b27;
+  color: #fff;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  transition: background 0.2s ease;
+}
+
+.ctaButton:hover {
+  background: #cf681a;
+}
+
+@media (max-width: 768px) {
+  .article {
+    padding: 24px 20px;
+    border-radius: 12px;
+  }
+
+  .imageWrapper {
+    margin: 0 -20px 20px;
+  }
+
+  .meta {
+    gap: 12px;
+    font-size: 13px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .shareButton {
+    margin-left: 0;
+  }
+
+  .lead {
+    font-size: 16px;
+  }
+
+  .content {
+    font-size: 15px;
+  }
+
+  .updates {
+    margin: 32px 0;
+    padding-top: 24px;
+  }
+
+  .updatesTitle {
+    font-size: 18px;
+  }
+
+  .cta {
+    padding: 20px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .ctaButton {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .article {
+    padding: 20px 16px;
+  }
+
+  .imageWrapper {
+    margin: 0 -16px 16px;
+  }
+
+  .content {
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  .lead {
+    font-size: 15px;
+  }
+
+  .timeline {
+    padding-left: 20px;
+  }
+
+  .timelineDot {
+    left: -20px;
+    width: 14px;
+    height: 14px;
+    border-width: 3px;
+  }
+
+  .meta {
+    font-size: 12px;
+  }
+}

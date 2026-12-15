@@ -192,10 +192,6 @@ export const translations = {
       hi: "योगदान की जानकारी",
       en: "Contribution Details",
     },
-    demoNote: {
-      hi: "डेमो सामग्री: वास्तविक सूचनाएँ प्रशासन द्वारा जोड़ी जाएँगी।",
-      en: "Demo content: real notices will be added by the administration.",
-    },
     paymentNote: {
       hi: "भुगतान सुविधा सक्रिय होने के बाद सत्यापित विवरण प्रकाशित होंगे।",
       en: "Verified payment details will be published once the payment facility is active.",

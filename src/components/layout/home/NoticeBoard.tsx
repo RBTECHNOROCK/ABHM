@@ -1,12 +1,27 @@
-
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Bell, Download, FileText } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 
-interface Notice {
-  id: number;
+interface ApiNotice {
+  _id: string;
+  title: string;
+  titleHi?: string;
+  body?: string;
+  bodyHi?: string;
+  category?: string;
+  attachmentUrl?: string;
+  attachmentPublicId?: string;
+  isPublished: boolean;
+  publishAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface DisplayNotice {
+  id: string;
   titleHi: string;
   titleEn: string;
   categoryHi: string;
@@ -17,68 +32,152 @@ interface Notice {
   attachment?: string;
 }
 
-const demoNotices: Notice[] = [
-  {
-    id: 1,
-    titleHi: "राष्ट्रीय कार्यकारिणी की महत्वपूर्ण सूचना",
-    titleEn: "Important Notice from National Executive",
-    categoryHi: "सूचना",
-    categoryEn: "Notice",
-    dateHi: "23 नवम्बर 2026",
-    dateEn: "23 Nov 2026",
-    isNew: true,
-  },
-  {
-    id: 2,
-    titleHi: "संगठन विस्तार एवं सदस्यता अभियान",
-    titleEn: "Organization Expansion & Membership Drive",
-    categoryHi: "परिपत्र",
-    categoryEn: "Circular",
-    dateHi: "18 नवम्बर 2026",
-    dateEn: "18 Nov 2026",
-    isNew: false,
-  },
-  {
-    id: 3,
-    titleHi: "आगामी कार्यक्रम के संबंध में दिशा-निर्देश",
-    titleEn: "Guidelines Regarding Upcoming Event",
-    categoryHi: "कार्यक्रम",
-    categoryEn: "Event",
-    dateHi: "05 नवम्बर 2026",
-    dateEn: "05 Nov 2026",
-    isNew: false,
-  },
-  {
-    id: 4,
-    titleHi: "वार्षिक रिपोर्ट प्रस्तुति की तिथि",
-    titleEn: "Date for Annual Report Presentation",
-    categoryHi: "सूचना",
-    categoryEn: "Notice",
-    dateHi: "01 नवम्बर 2026",
-    dateEn: "01 Nov 2026",
-    isNew: false,
-  },
-  {
-    id: 5,
-    titleHi: "स्वयंसेवक प्रशिक्षण शिविर",
-    titleEn: "Volunteer Training Camp",
-    categoryHi: "कार्यक्रम",
-    categoryEn: "Event",
-    dateHi: "28 अक्टूबर 2026",
-    dateEn: "28 Oct 2026",
-    isNew: false,
-  },
-];
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api/v1";
+
+// const demoNotices: DisplayNotice[] = [
+//   {
+//     id: "demo-1",
+//     titleHi: "राष्ट्रीय कार्यकारिणी की महत्वपूर्ण सूचना",
+//     titleEn: "Important Notice from National Executive",
+//     categoryHi: "सूचना",
+//     categoryEn: "Notice",
+//     dateHi: "23 नवम्बर 2026",
+//     dateEn: "23 Nov 2026",
+//     isNew: true,
+//   },
+//   {
+//     id: "demo-2",
+//     titleHi: "संगठन विस्तार एवं सदस्यता अभियान",
+//     titleEn: "Organization Expansion & Membership Drive",
+//     categoryHi: "परिपत्र",
+//     categoryEn: "Circular",
+//     dateHi: "18 नवम्बर 2026",
+//     dateEn: "18 Nov 2026",
+//     isNew: false,
+//   },
+//   {
+//     id: "demo-3",
+//     titleHi: "आगामी कार्यक्रम के संबंध में दिशा-निर्देश",
+//     titleEn: "Guidelines Regarding Upcoming Event",
+//     categoryHi: "कार्यक्रम",
+//     categoryEn: "Event",
+//     dateHi: "05 नवम्बर 2026",
+//     dateEn: "05 Nov 2026",
+//     isNew: false,
+//   },
+//   {
+//     id: "demo-4",
+//     titleHi: "वार्षिक रिपोर्ट प्रस्तुति की तिथि",
+//     titleEn: "Date for Annual Report Presentation",
+//     categoryHi: "सूचना",
+//     categoryEn: "Notice",
+//     dateHi: "01 नवम्बर 2026",
+//     dateEn: "01 Nov 2026",
+//     isNew: false,
+//   },
+//   {
+//     id: "demo-5",
+//     titleHi: "स्वयंसेवक प्रशिक्षण शिविर",
+//     titleEn: "Volunteer Training Camp",
+//     categoryHi: "कार्यक्रम",
+//     categoryEn: "Event",
+//     dateHi: "28 अक्टूबर 2026",
+//     dateEn: "28 Oct 2026",
+//     isNew: false,
+//   },
+// ];
+
+const NEW_THRESHOLD_DAYS = 7;
+
+function formatDate(dateInput: string | undefined | null): {
+  en: string;
+  hi: string;
+} {
+  if (!dateInput) return { en: "", hi: "" };
+  const d = new Date(dateInput);
+  if (isNaN(d.getTime())) return { en: "", hi: "" };
+  try {
+    const en = new Intl.DateTimeFormat("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }).format(d);
+    const hi = new Intl.DateTimeFormat("hi-IN", {
+      day: "2-digit",
+      month: "long",
+      year: "numeric",
+    }).format(d);
+    return { en, hi };
+  } catch {
+    return { en: d.toLocaleDateString(), hi: d.toLocaleDateString() };
+  }
+}
+
+function mapApiToDisplay(notice: ApiNotice): DisplayNotice {
+  const created = notice.publishAt || notice.createdAt;
+  const date = formatDate(created);
+  const isNew = created
+    ? Date.now() - new Date(created).getTime() < NEW_THRESHOLD_DAYS * 86400000
+    : false;
+
+  const category = notice.category || "";
+  return {
+    id: notice._id,
+    titleEn: notice.title || "",
+    titleHi: notice.titleHi || notice.title || "",
+    categoryEn: category,
+    categoryHi: category,
+    dateEn: date.en,
+    dateHi: date.hi,
+    isNew,
+    attachment: notice.attachmentUrl || undefined,
+  };
+}
 
 export function NoticeBoard() {
   const { t, tr } = useLanguage();
+  const [notices, setNotices] = useState<DisplayNotice[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [usingFallback, setUsingFallback] = useState(false);
 
-  // Render each notice row.
-  const renderNotice = (
-    notice: Notice,
-    duplicate = false
-  ) => (
-    <div className="nw-row" key={`${duplicate ? "duplicate-" : ""}${notice.id}`}>
+  useEffect(() => {
+    let active = true;
+
+    fetch(`${API_URL}/notices?limit=8`, {
+      credentials: "include",
+      cache: "no-store",
+    })
+      .then((res) => res.json())
+      .then((payload) => {
+        if (!active) return;
+        if (payload?.success && Array.isArray(payload.data) && payload.data.length > 0) {
+          setNotices(payload.data.map(mapApiToDisplay));
+          setUsingFallback(false);
+        } else {
+          // setNotices(demoNotices);
+          setUsingFallback(true);
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        // setNotices(demoNotices);
+        setUsingFallback(true);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const renderNotice = (notice: DisplayNotice, duplicate = false) => (
+    <div
+      className="nw-row"
+      key={`${duplicate ? "duplicate-" : ""}${notice.id}`}
+    >
       <div className="nw-icon">
         <FileText size={19} />
       </div>
@@ -86,21 +185,14 @@ export function NoticeBoard() {
       <div className="nw-content">
         <h4 className="nw-text">
           {t(notice.titleHi, notice.titleEn)}
-
-          {notice.isNew && (
-            <span className="nw-badge">NEW</span>
-          )}
+          {notice.isNew && <span className="nw-badge">NEW</span>}
         </h4>
 
-        <span className="nw-cat">
-          {t(notice.categoryHi, notice.categoryEn)}
-        </span>
+        <span className="nw-cat">{t(notice.categoryHi, notice.categoryEn)}</span>
       </div>
 
       <div className="nw-right">
-        <span className="nw-date">
-          {t(notice.dateHi, notice.dateEn)}
-        </span>
+        <span className="nw-date">{t(notice.dateHi, notice.dateEn)}</span>
 
         {notice.attachment ? (
           <a
@@ -128,7 +220,6 @@ export function NoticeBoard() {
 
   return (
     <section className="nw-container">
-      {/* HEADER */}
       <div className="nw-header">
         <div className="nw-title">
           <Bell size={19} />
@@ -140,33 +231,32 @@ export function NoticeBoard() {
         </Link>
       </div>
 
-      {/* AUTO SCROLL VIEWPORT */}
       <div className="nw-viewport">
-        <div className="nw-track">
-          {/* ORIGINAL NOTICES */}
-          <div className="nw-group">
-            {demoNotices.map((notice) =>
-              renderNotice(notice)
-            )}
+        {loading ? (
+          <div style={{ padding: 24, textAlign: "center", color: "#94a3b8", fontSize: 13 }}>
+            Loading…
           </div>
-
-          {/* DUPLICATE NOTICES FOR INFINITE LOOP */}
-          <div className="nw-group" aria-hidden="true">
-            {demoNotices.map((notice) =>
-              renderNotice(notice, true)
-            )}
+        ) : notices.length === 0 ? (
+          <div style={{ padding: 24, textAlign: "center", color: "#94a3b8", fontSize: 13 }}>
+            No notices yet
           </div>
-        </div>
+        ) : (
+          <div className="nw-track">
+            <div className="nw-group">
+              {notices.map((notice) => renderNotice(notice))}
+            </div>
+            <div className="nw-group" aria-hidden="true">
+              {notices.map((notice) => renderNotice(notice, true))}
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* FOOTER */}
       <div className="nw-footer">
-        {tr("updates.demoNote")}
+        {usingFallback ? tr("updates.demoNote") : tr("updates.allNotices")}
       </div>
 
-      {/* STYLES */}
       <style jsx>{`
-        /* MAIN CONTAINER */
         .nw-container {
           width: 100%;
           height: 100%;
@@ -180,7 +270,6 @@ export function NoticeBoard() {
           overflow: hidden;
         }
 
-        /* HEADER */
         .nw-header {
           display: flex;
           justify-content: space-between;
@@ -217,7 +306,6 @@ export function NoticeBoard() {
           opacity: 0.8;
         }
 
-        /* SCROLL VIEWPORT */
         .nw-viewport {
           height: 280px;
           min-height: 280px;
@@ -226,7 +314,6 @@ export function NoticeBoard() {
           background: #ffffff;
         }
 
-        /* ANIMATED TRACK */
         .nw-track {
           display: flex;
           flex-direction: column;
@@ -235,7 +322,6 @@ export function NoticeBoard() {
           will-change: transform;
         }
 
-        /* ORIGINAL AND DUPLICATE GROUP */
         .nw-group {
           display: flex;
           flex-direction: column;
@@ -243,23 +329,19 @@ export function NoticeBoard() {
           width: 100%;
         }
 
-        /* PAUSE WHEN MOUSE HOVERS */
         .nw-viewport:hover .nw-track {
           animation-play-state: paused;
         }
 
-        /* SEAMLESS INFINITE SCROLL */
         @keyframes nw-scroll {
           0% {
             transform: translate3d(0, 0, 0);
           }
-
           100% {
             transform: translate3d(0, -50%, 0);
           }
         }
 
-        /* NOTICE ROW */
         .nw-row {
           box-sizing: border-box;
           flex: 0 0 76px;
@@ -279,7 +361,6 @@ export function NoticeBoard() {
           background: #f8fafc;
         }
 
-        /* NOTICE ICON */
         .nw-icon {
           width: 40px;
           height: 40px;
@@ -292,7 +373,6 @@ export function NoticeBoard() {
           flex-shrink: 0;
         }
 
-        /* NOTICE CONTENT */
         .nw-content {
           flex: 1;
           min-width: 0;
@@ -312,7 +392,6 @@ export function NoticeBoard() {
           text-overflow: ellipsis;
         }
 
-        /* NEW BADGE */
         .nw-badge {
           background: var(--orange, #ea580c);
           color: #ffffff;
@@ -329,7 +408,6 @@ export function NoticeBoard() {
           color: #64748b;
         }
 
-        /* RIGHT CONTENT */
         .nw-right {
           display: flex;
           align-items: center;
@@ -343,7 +421,6 @@ export function NoticeBoard() {
           white-space: nowrap;
         }
 
-        /* DOWNLOAD BUTTON */
         .nw-download {
           width: 32px;
           height: 32px;
@@ -371,7 +448,6 @@ export function NoticeBoard() {
           cursor: not-allowed;
         }
 
-        /* FOOTER */
         .nw-footer {
           padding: 12px 20px;
           font-size: 11px;
@@ -382,51 +458,28 @@ export function NoticeBoard() {
           margin-top: auto;
         }
 
-        /* TABLET */
         @media (max-width: 768px) {
           .nw-viewport {
             height: 260px;
             min-height: 260px;
           }
-
           .nw-row {
             padding: 12px 14px;
             gap: 10px;
           }
         }
 
-        /* MOBILE */
         @media (max-width: 600px) {
-          .nw-header {
-            padding: 14px;
-          }
-
-          .nw-title h3 {
-            font-size: 14px;
-          }
-
-          .nw-link {
-            font-size: 11px;
-          }
-
-          .nw-text {
-            font-size: 12px;
-          }
-
-          .nw-date {
-            display: none;
-          }
-
-          .nw-footer {
-            padding: 10px 14px;
-          }
+          .nw-header { padding: 14px; }
+          .nw-title h3 { font-size: 14px; }
+          .nw-link { font-size: 11px; }
+          .nw-text { font-size: 12px; }
+          .nw-date { display: none; }
+          .nw-footer { padding: 10px 14px; }
         }
 
-        /* ACCESSIBILITY */
         @media (prefers-reduced-motion: reduce) {
-          .nw-track {
-            animation-duration: 36s;
-          }
+          .nw-track { animation-duration: 36s; }
         }
       `}</style>
     </section>
