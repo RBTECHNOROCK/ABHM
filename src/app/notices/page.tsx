@@ -14,7 +14,7 @@ import {
 type Language = "en" | "hi";
 
 const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api/v1";
+  process.env.NEXT_PUBLIC_API_URL || "https://api.abhmbharat.com/api/v1";
 
 // Backend Notice shape
 interface ApiNotice {

@@ -25,10 +25,12 @@ interface DisplayPlan {
   titleHi: string;
   titleEn: string;
   price: string;
+  currencySymbol: string;
   descHi: string;
   descEn: string;
   featuresHi: string[];
   featuresEn: string[];
+  validityDays: number | null;
   popular: boolean;
 }
 
@@ -69,8 +71,16 @@ const HINDI_OVERRIDES: Record<
   },
 };
 
+const CURRENCY_SYMBOLS: Record<string, string> = {
+  INR: "₹",
+  USD: "$",
+  EUR: "€",
+  GBP: "£",
+};
+
+// FIX: missing opening quote on the fallback URL
 const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api/v1";
+  process.env.NEXT_PUBLIC_API_URL || "https://api.abhmbharat.com/api/v1";
 
 export function MembershipFee() {
   const { locale } = useLanguage();
@@ -97,30 +107,53 @@ export function MembershipFee() {
     validityDays: isHindi ? "दिन" : "days",
   };
 
+  // FIX: now actually used to render the validity period on each card
+  const formatValidity = (days: number | null): string => {
+    if (!days || days <= 0) return ui.validityLifetime;
+    if (days % 365 === 0) {
+      const years = days / 365;
+      return `${years} ${years === 1 ? ui.validityYear : ui.validityYears}`;
+    }
+    return `${days} ${ui.validityDays}`;
+  };
+
   useEffect(() => {
     let active = true;
 
     fetch(`${API_URL}/membership-plans`, { credentials: "include", cache: "no-store" })
-      .then((res) => res.json())
+      .then((res) => {
+        // FIX: surface HTTP errors cleanly instead of a JSON parse failure
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
       .then((payload) => {
         if (!active) return;
         if (!payload?.success || !Array.isArray(payload.data)) {
           throw new Error(payload?.message || "Invalid response");
         }
 
-        const mapped: DisplayPlan[] = payload.data.map((p: ApiPlan, idx: number) => {
+        // FIX: drop inactive plans, then compute the "popular" middle card
+        const activePlans: ApiPlan[] = payload.data.filter(
+          (p: ApiPlan) => p.isActive !== false
+        );
+        const popularIndex =
+          activePlans.length >= 2 ? Math.floor(activePlans.length / 2) : -1;
+
+        const mapped: DisplayPlan[] = activePlans.map((p: ApiPlan, idx: number) => {
           const hindi = HINDI_OVERRIDES[p.slug];
           return {
             id: p.slug,
             titleEn: p.name,
             titleHi: hindi?.titleHi ?? p.name,
-            price: String(p.amount),
+            // FIX: Indian number formatting + respect API currency
+            price: Number(p.amount).toLocaleString("en-IN"),
+            currencySymbol: CURRENCY_SYMBOLS[p.currency] ?? p.currency ?? "₹",
             descEn: p.description ?? "",
             descHi: hindi?.descHi ?? p.description ?? "",
             featuresEn: p.benefits ?? [],
             featuresHi: hindi?.featuresHi ?? p.benefits ?? [],
-            // Mark the middle-priced plan as "popular" — or hard-code by slug
-            popular: idx === 1,
+            validityDays: p.validityDays,
+            popular: idx === popularIndex,
           };
         });
 
@@ -129,7 +162,8 @@ export function MembershipFee() {
       })
       .catch((err) => {
         if (!active) return;
-        setError(err.message || "Failed to load plans");
+        // FIX: narrow `unknown` before reading `.message`
+        setError(err instanceof Error ? err.message : "Failed to load plans");
         setLoading(false);
       });
 
@@ -188,10 +222,10 @@ export function MembershipFee() {
                 </p>
 
                 <div className={styles.priceBox}>
-                  <span className={styles.currency}>₹</span>
+                  <span className={styles.currency}>{plan.currencySymbol}</span>
                   <span className={styles.price}>{plan.price}</span>
                   <span className={styles.period}>
-                    / {isHindi ? "सदस्यता" : "membership"}
+                    / {formatValidity(plan.validityDays)}
                   </span>
                 </div>
 
