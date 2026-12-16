@@ -1,22 +1,32 @@
+
 import type { NextConfig } from "next";
+
+// VPS backend URL
+const API_PROXY_TARGET = (
+  process.env.API_PROXY_TARGET || "https://api.abhmbharat.com"
+).replace(/\/+$/, "");
 
 const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
-      { protocol: "https", hostname: "api.qrserver.com" },
-      { protocol: "https", hostname: "upload.wikimedia.org" },
+      {
+        protocol: "https",
+        hostname: "api.qrserver.com",
+      },
+      {
+        protocol: "https",
+        hostname: "upload.wikimedia.org",
+      },
     ],
   },
 
-  // Proxy all /api/* requests from frontend (:3000) to backend (:5001).
-  // This makes cookies "same origin" from the browser's point of view,
-  // so the mahasabha_session cookie flows on every request with no CORS.
+  // Proxy frontend API requests to VPS backend
   async rewrites() {
     return [
       {
         source: "/api/:path*",
-        destination: "http://localhost:5001/api/:path*",
+        destination: `${API_PROXY_TARGET}/api/:path*`,
       },
     ];
   },
