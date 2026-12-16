@@ -10,8 +10,8 @@ export default function MemberLayout({
 }) {
   const pathname = usePathname();
 
-  // /member/login is public — no guard
-  if (pathname === "/member/login") {
+  // /members/login is public — no guard
+  if (pathname === "/members/login") {
     return <>{children}</>;
   }
 

@@ -25,18 +25,14 @@ export default function MemberAuthGuard({
 
         // Only MEMBER role (not admin) — this is the member portal
         if (user.role !== "MEMBER") {
-          router.replace(
-            `/member/login?next=${encodeURIComponent(initialPath)}`
-          );
+         router.replace(`/members/login?next=${encodeURIComponent(initialPath)}`);
           return;
         }
 
         setAuthorized(true);
       } catch {
         if (!active) return;
-        router.replace(
-          `/member/login?next=${encodeURIComponent(initialPath)}`
-        );
+        router.replace(`/members/login?next=${encodeURIComponent(initialPath)}`);
       }
     }
 
