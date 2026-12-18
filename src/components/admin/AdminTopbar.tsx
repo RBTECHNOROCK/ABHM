@@ -49,7 +49,7 @@ function AdminTopbar({ onMenuClick }: AdminTopbarProps) {
     } catch (error) {
       console.error("Logout failed:", error);
     } finally {
-      router.replace("/admin/login");
+      router.replace("/login");
       router.refresh();
     }
   }

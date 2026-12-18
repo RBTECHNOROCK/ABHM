@@ -11,7 +11,6 @@ export default function MemberAuthGuard({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-
   const [authorized, setAuthorized] = useState(false);
 
   useEffect(() => {
@@ -23,39 +22,25 @@ export default function MemberAuthGuard({
         const user = await getCurrentUser();
         if (!active) return;
 
-        // Only MEMBER role (not admin) — this is the member portal
         if (user.role !== "MEMBER") {
-         router.replace(`/members/login?next=${encodeURIComponent(initialPath)}`);
+          router.replace(`/login?next=${encodeURIComponent(initialPath)}`);
           return;
         }
 
         setAuthorized(true);
       } catch {
         if (!active) return;
-        router.replace(`/members/login?next=${encodeURIComponent(initialPath)}`);
+        router.replace(`/login?next=${encodeURIComponent(initialPath)}`);
       }
     }
 
     verifyMember();
-
-    return () => {
-      active = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => { active = false; };
   }, [router]);
 
   if (!authorized) {
     return (
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          minHeight: "100vh",
-          color: "#64748b",
-          fontSize: 14,
-        }}
-      >
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh", color: "#64748b" }}>
         Verifying member access…
       </div>
     );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Eye, CheckCircle, XCircle } from "lucide-react";
+import { Eye, CheckCircle, XCircle, CreditCard } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 import DataTable, { type Column } from "@/components/admin/DataTable";
 import { api, ApiError } from "@/lib/api";
@@ -31,8 +31,10 @@ interface ApplicationRow {
     validityDays?: number | null;
   };
   paymentProof?: { url?: string; publicId?: string };
+  member?: string | { _id?: string; approvalStatus?: string; memberNo?: string } | null;
   reviewNote?: string;
   reviewedAt?: string;
+  reviewedBy?: string;
   createdAt?: string;
   [key: string]: unknown;
 }
@@ -65,28 +67,59 @@ const PURPOSE_LABELS: Record<string, string> = {
   organization: "संगठन विस्तार",
 };
 
-const LEVEL_OPTIONS = ["National", "State", "District", "Block"] as const;
-const ROLES_BY_LEVEL: Record<string, { value: string; label: string }[]> = {
-  National: [
-    { value: "national-president", label: "राष्ट्रीय अध्यक्ष" },
-    { value: "national-vice-president", label: "राष्ट्रीय उपाध्यक्ष" },
-    { value: "national-general-secretary", label: "राष्ट्रीय महामंत्री" },
-    { value: "national-executive", label: "राष्ट्रीय कार्यकारिणी सदस्य" },
-  ],
-  State: [
-    { value: "state-president", label: "प्रदेश अध्यक्ष" },
-    { value: "state-vice-president", label: "प्रदेश उपाध्यक्ष" },
-    { value: "state-general-secretary", label: "प्रदेश महामंत्री" },
-  ],
-  District: [
-    { value: "district-president", label: "जिला अध्यक्ष" },
-    { value: "district-vice-president", label: "जिला उपाध्यक्ष" },
-  ],
-  Block: [
-    { value: "block-president", label: "ब्लॉक अध्यक्ष" },
-    { value: "block-vice-president", label: "ब्लॉक उपाध्यक्ष" },
-  ],
-};
+// ---------- Role catalogue with categories ----------
+// Each top-level group becomes an <optgroup> in the dropdown.
+// Add or rename groups/roles here — the UI picks them up automatically.
+const ROLE_CATEGORIES: {
+  key: string;
+  label: string;
+  roles: { value: string; label: string }[];
+}[] = [
+  {
+    key: "membership",
+    label: "सदस्यता योजनाएँ / Membership Plans",
+    roles: [
+      { value: "general-membership", label: "सामान्य सदस्य / General Membership" },
+      { value: "active-membership", label: "सक्रिय सदस्य / Active Membership" },
+      { value: "lifetime-membership", label: "आजीवन सदस्य / Lifetime Membership" },
+    ],
+  },
+  {
+    key: "national",
+    label: "राष्ट्रीय / National",
+    roles: [
+      { value: "national-president", label: "राष्ट्रीय अध्यक्ष" },
+      { value: "national-vice-president", label: "राष्ट्रीय उपाध्यक्ष" },
+      { value: "national-general-secretary", label: "राष्ट्रीय महामंत्री" },
+      { value: "national-executive", label: "राष्ट्रीय कार्यकारिणी सदस्य" },
+    ],
+  },
+  {
+    key: "state",
+    label: "प्रदेश / State",
+    roles: [
+      { value: "state-president", label: "प्रदेश अध्यक्ष" },
+      { value: "state-vice-president", label: "प्रदेश उपाध्यक्ष" },
+      { value: "state-general-secretary", label: "प्रदेश महामंत्री" },
+    ],
+  },
+  {
+    key: "district",
+    label: "जिला / District",
+    roles: [
+      { value: "district-president", label: "जिला अध्यक्ष" },
+      { value: "district-vice-president", label: "जिला उपाध्यक्ष" },
+    ],
+  },
+  {
+    key: "block",
+    label: "ब्लॉक / Block",
+    roles: [
+      { value: "block-president", label: "ब्लॉक अध्यक्ष" },
+      { value: "block-vice-president", label: "ब्लॉक उपाध्यक्ष" },
+    ],
+  },
+];
 
 export default function ApplicationsPage() {
   const [rows, setRows] = useState<ApplicationRow[]>([]);
@@ -97,8 +130,8 @@ export default function ApplicationsPage() {
   const [reviewing, setReviewing] = useState<ApplicationRow | null>(null);
   const [reviewBusy, setReviewBusy] = useState(false);
   const [reviewError, setReviewError] = useState("");
+  const [markingPaid, setMarkingPaid] = useState(false);
 
-  const [level, setLevel] = useState<string>("National");
   const [roleSlug, setRoleSlug] = useState<string>("");
   const [reviewNote, setReviewNote] = useState<string>("");
 
@@ -122,7 +155,6 @@ export default function ApplicationsPage() {
 
   function openReview(row: ApplicationRow) {
     setReviewing(row);
-    setLevel("National");
     setRoleSlug("");
     setReviewNote(row.reviewNote ?? "");
     setReviewError("");
@@ -133,17 +165,39 @@ export default function ApplicationsPage() {
     setReviewBusy(true);
     setReviewError("");
     try {
-      await api.patch(`/admin/applications/${reviewing._id}/review`, {
-        status,
-        reviewNote,
-        ...(status === "APPROVED" ? { level, roleSlug } : {}),
-      });
+      const payload: Record<string, unknown> = { status, reviewNote };
+      if (status === "APPROVED" && roleSlug) {
+        payload.roleSlug = roleSlug;
+      }
+      await api.patch(`/admin/applications/${reviewing._id}/review`, payload);
       setReviewing(null);
       await load();
     } catch (err) {
       setReviewError(err instanceof ApiError ? err.message : "Review failed.");
     } finally {
       setReviewBusy(false);
+    }
+  }
+
+  async function markPaymentPaid(app: ApplicationRow) {
+    setMarkingPaid(true);
+    setReviewError("");
+    try {
+      await api.patch(`/admin/applications/${app._id}/review`, {
+        status: app.status,
+        paymentStatus: "PAID",
+      });
+      await load();
+      // refresh the modal's row
+      setReviewing((prev) =>
+        prev ? { ...prev, paymentStatus: "PAID" } : prev
+      );
+    } catch (err) {
+      setReviewError(
+        err instanceof ApiError ? err.message : "Unable to mark payment paid."
+      );
+    } finally {
+      setMarkingPaid(false);
     }
   }
 
@@ -174,7 +228,11 @@ export default function ApplicationsPage() {
       key: "paymentStatus",
       header: "Payment",
       render: (row) => (
-        <span className={`admin-badge ${PAYMENT_BADGE[row.paymentStatus] ?? "admin-badge-neutral"}`}>
+        <span
+          className={`admin-badge ${
+            PAYMENT_BADGE[row.paymentStatus] ?? "admin-badge-neutral"
+          }`}
+        >
           {row.paymentStatus}
         </span>
       ),
@@ -183,7 +241,11 @@ export default function ApplicationsPage() {
       key: "status",
       header: "Status",
       render: (row) => (
-        <span className={`admin-badge ${STATUS_BADGE[row.status] ?? "admin-badge-neutral"}`}>
+        <span
+          className={`admin-badge ${
+            STATUS_BADGE[row.status] ?? "admin-badge-neutral"
+          }`}
+        >
           {row.status}
         </span>
       ),
@@ -259,7 +321,6 @@ export default function ApplicationsPage() {
               className="admin-modal-body"
               style={{ maxHeight: "75vh", overflowY: "auto" }}
             >
-              {/* Application summary */}
               <div
                 style={{
                   display: "flex",
@@ -273,17 +334,45 @@ export default function ApplicationsPage() {
               >
                 <div>
                   <div style={{ fontSize: 11, color: "var(--muted)" }}>Application No</div>
-                  <div style={{ fontWeight: 700, fontSize: 16 }}>{viewing.applicationNo}</div>
+                  <div style={{ fontWeight: 700, fontSize: 16 }}>
+                    {viewing.applicationNo}
+                  </div>
                 </div>
-                <div style={{ display: "flex", gap: 8 }}>
-                  <span className={`admin-badge ${PAYMENT_BADGE[viewing.paymentStatus] ?? "admin-badge-neutral"}`}>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <span
+                    className={`admin-badge ${
+                      PAYMENT_BADGE[viewing.paymentStatus] ?? "admin-badge-neutral"
+                    }`}
+                  >
                     Payment: {viewing.paymentStatus}
                   </span>
-                  <span className={`admin-badge ${STATUS_BADGE[viewing.status] ?? "admin-badge-neutral"}`}>
+                  <span
+                    className={`admin-badge ${
+                      STATUS_BADGE[viewing.status] ?? "admin-badge-neutral"
+                    }`}
+                  >
                     {viewing.status}
                   </span>
                 </div>
               </div>
+
+              {viewing.member && (
+                <div
+                  style={{
+                    marginBottom: 16,
+                    padding: "10px 12px",
+                    background: "#eff6ff",
+                    border: "1px solid #bfdbfe",
+                    borderRadius: 8,
+                    fontSize: 13,
+                    color: "#1e40af",
+                  }}
+                >
+                  <strong>Member account linked.</strong> The member can already
+                  log in and see a pending-approval banner. Approving this
+                  application unlocks full features.
+                </div>
+              )}
 
               <ProfileSection title="व्यक्तिगत जानकारी / Personal">
                 <ProfileRow label="पूरा नाम" value={viewing.fullName} />
@@ -315,7 +404,9 @@ export default function ApplicationsPage() {
                   label="Amount"
                   value={
                     viewing.planSnapshot?.amount != null
-                      ? `₹${viewing.planSnapshot.amount} ${viewing.planSnapshot.currency ?? "INR"}`
+                      ? `₹${viewing.planSnapshot.amount} ${
+                          viewing.planSnapshot.currency ?? "INR"
+                        }`
                       : undefined
                   }
                 />
@@ -334,10 +425,20 @@ export default function ApplicationsPage() {
                 <ProfileRow label="Payment Status" value={viewing.paymentStatus} />
                 {viewing.paymentProof?.url && (
                   <div style={{ gridColumn: "1 / -1", marginTop: 8 }}>
-                    <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 6 }}>
+                    <div
+                      style={{
+                        fontSize: 12,
+                        color: "var(--muted)",
+                        marginBottom: 6,
+                      }}
+                    >
                       Payment Proof
                     </div>
-                    <a href={viewing.paymentProof.url} target="_blank" rel="noreferrer">
+                    <a
+                      href={viewing.paymentProof.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
                       <img
                         src={viewing.paymentProof.url}
                         alt="Payment proof"
@@ -356,12 +457,18 @@ export default function ApplicationsPage() {
               {(viewing.reviewNote || viewing.reviewedAt) && (
                 <ProfileSection title="समीक्षा / Review">
                   <ProfileRow label="Review Note" value={viewing.reviewNote} />
-                  <ProfileRow label="Reviewed At" value={formatDateTime(viewing.reviewedAt)} />
+                  <ProfileRow
+                    label="Reviewed At"
+                    value={formatDateTime(viewing.reviewedAt)}
+                  />
                 </ProfileSection>
               )}
 
               <ProfileSection title="Timestamps">
-                <ProfileRow label="Submitted" value={formatDateTime(viewing.createdAt)} />
+                <ProfileRow
+                  label="Submitted"
+                  value={formatDateTime(viewing.createdAt)}
+                />
               </ProfileSection>
             </div>
 
@@ -422,9 +529,34 @@ export default function ApplicationsPage() {
               </p>
 
               {reviewing.paymentStatus !== "PAID" && (
-                <p className="admin-form-error" style={{ marginBottom: 12 }}>
-                  Payment is not marked PAID. Approval may be blocked by the backend.
-                </p>
+                <div
+                  style={{
+                    background: "#fef3c7",
+                    border: "1px solid #fcd34d",
+                    borderRadius: 8,
+                    padding: "10px 12px",
+                    marginBottom: 12,
+                    fontSize: 13,
+                    color: "#92400e",
+                  }}
+                >
+                  <div style={{ fontWeight: 700, marginBottom: 6 }}>
+                    Payment not verified yet
+                  </div>
+                  <div style={{ marginBottom: 8 }}>
+                    Backend blocks approval until payment is marked{" "}
+                    <strong>PAID</strong>.
+                  </div>
+                  <button
+                    type="button"
+                    className="admin-btn admin-btn-outline"
+                    onClick={() => markPaymentPaid(reviewing)}
+                    disabled={markingPaid || reviewBusy}
+                  >
+                    <CreditCard size={14} style={{ marginRight: 4 }} />
+                    {markingPaid ? "Marking…" : "Mark Payment PAID"}
+                  </button>
+                </div>
               )}
 
               <div className="admin-form-group">
@@ -438,7 +570,7 @@ export default function ApplicationsPage() {
                 />
               </div>
 
-              {/* Hierarchy assignment — only shown when approving */}
+              {/* Role assignment — grouped by category */}
               <div
                 style={{
                   border: "1px solid var(--border)",
@@ -449,50 +581,51 @@ export default function ApplicationsPage() {
                 }}
               >
                 <div style={{ fontWeight: 600, marginBottom: 8 }}>
-                  Hierarchy assignment (on approval)
+                  Role assignment (on approval)
                 </div>
                 <div className="admin-form-group">
-                  <label className="admin-form-label">Level</label>
-                  <select
-                    className="admin-form-select"
-                    value={level}
-                    onChange={(e) => {
-                      setLevel(e.target.value);
-                      setRoleSlug("");
-                    }}
-                  >
-                    {LEVEL_OPTIONS.map((l) => (
-                      <option key={l} value={l}>
-                        {l}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="admin-form-group">
-                  <label className="admin-form-label">Role</label>
+                  <label className="admin-form-label">Role / Category</label>
                   <select
                     className="admin-form-select"
                     value={roleSlug}
                     onChange={(e) => setRoleSlug(e.target.value)}
                   >
-                    <option value="">— Select role —</option>
-                    {(ROLES_BY_LEVEL[level] ?? []).map((r) => (
-                      <option key={r.value} value={r.value}>
-                        {r.label}
-                      </option>
+                    <option value="">— Optional —</option>
+                    {ROLE_CATEGORIES.map((cat) => (
+                      <optgroup key={cat.key} label={cat.label}>
+                        {cat.roles.map((r) => (
+                          <option key={r.value} value={r.value}>
+                            {r.label}
+                          </option>
+                        ))}
+                      </optgroup>
                     ))}
                   </select>
+                  <div
+                    style={{
+                      fontSize: 11,
+                      color: "var(--muted)",
+                      marginTop: 4,
+                    }}
+                  >
+                    Leave as &quot;Optional&quot; to approve without assigning a
+                    specific role.
+                  </div>
                 </div>
               </div>
 
               {reviewError && (
-                <p className="admin-form-error" role="alert" style={{ marginTop: 12 }}>
+                <p
+                  className="admin-form-error"
+                  role="alert"
+                  style={{ marginTop: 12 }}
+                >
                   {reviewError}
                 </p>
               )}
             </div>
 
-            <div className="admin-modal-footer">
+            <div className="admin-modal-footer admin-modal-footer-grid">
               <button
                 type="button"
                 className="admin-btn admin-btn-outline"
@@ -503,29 +636,34 @@ export default function ApplicationsPage() {
               </button>
               <button
                 type="button"
-                className="admin-btn admin-btn-danger"
-                onClick={() => submitReview("REJECTED")}
-                disabled={reviewBusy}
-              >
-                <XCircle size={14} style={{ marginRight: 4 }} />
-                Reject
-              </button>
-              <button
-                type="button"
                 className="admin-btn admin-btn-outline"
                 onClick={() => submitReview("UNDER_REVIEW")}
                 disabled={reviewBusy}
               >
-                Mark Under Review
+                Under Review
+              </button>
+              <button
+                type="button"
+                className="admin-btn admin-btn-danger"
+                onClick={() => submitReview("REJECTED")}
+                disabled={reviewBusy}
+              >
+                <XCircle size={14} />
+                Reject
               </button>
               <button
                 type="button"
                 className="admin-btn admin-btn-accent"
                 onClick={() => submitReview("APPROVED")}
-                disabled={reviewBusy}
+                disabled={reviewBusy || reviewing.paymentStatus !== "PAID"}
+                title={
+                  reviewing.paymentStatus !== "PAID"
+                    ? "Mark payment PAID first"
+                    : undefined
+                }
               >
-                <CheckCircle size={14} style={{ marginRight: 4 }} />
-                {reviewBusy ? "Approving…" : "Approve & Assign"}
+                <CheckCircle size={14} />
+                {reviewBusy ? "Approving…" : "Approve"}
               </button>
             </div>
           </div>
@@ -574,7 +712,13 @@ function ProfileSection({
   );
 }
 
-function ProfileRow({ label, value }: { label: string; value?: string | null }) {
+function ProfileRow({
+  label,
+  value,
+}: {
+  label: string;
+  value?: string | null;
+}) {
   return (
     <>
       <dt style={{ color: "var(--muted)", fontWeight: 600 }}>{label}</dt>

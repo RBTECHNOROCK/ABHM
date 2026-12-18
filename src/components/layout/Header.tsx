@@ -70,7 +70,7 @@ export default function Header() {
               {locale === "hi" ? "English" : "हिन्दी"}
             </button>
             <span className="topbar-divider" aria-hidden="true" />
-            <Link className="admin-login-btn" href="/admin/login">
+            <Link className="admin-login-btn" href="/login">
               <LockKeyhole size={14} />
               <span>{tr("nav.login")}</span>
             </Link>
@@ -143,7 +143,7 @@ export default function Header() {
               </Link>
               <Link
                 className="admin-login-btn"
-                href="/admin/login"
+                href="/login"
                 onClick={closeMenu}
               >
                 <LockKeyhole size={16} />

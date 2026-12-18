@@ -420,7 +420,7 @@ button {
     align-items: center;
     overflow: hidden;
     background-color: #2a1606;
-    background-image: url("/images/banner-image.webp");
+    background-image: url("/images/hero_banner_new.jpeg");
     background-repeat: no-repeat;
     background-size: cover;
     background-position: top center;
@@ -3802,7 +3802,7 @@ textarea {
 
 @media (max-width: 768px) {
     .hero {
-        background-image: url('/images/banner-image.webp');
+        background-image: url('/images/hero_banner_new.jpeg');
     }
 }
 

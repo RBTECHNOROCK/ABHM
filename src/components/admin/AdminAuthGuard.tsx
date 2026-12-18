@@ -25,7 +25,7 @@ export default function AdminAuthGuard({
 
         if (user.role !== "ADMIN" && user.role !== "SUPER_ADMIN") {
           router.replace(
-            `/admin/login?next=${encodeURIComponent(initialPath)}`
+            `/login?next=${encodeURIComponent(initialPath)}`
           );
           return;
         }
@@ -34,7 +34,7 @@ export default function AdminAuthGuard({
       } catch {
         if (!active) return;
         router.replace(
-          `/admin/login?next=${encodeURIComponent(initialPath)}`
+          `/login?next=${encodeURIComponent(initialPath)}`
         );
       }
     }

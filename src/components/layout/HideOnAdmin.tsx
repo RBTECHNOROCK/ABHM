@@ -1,11 +1,20 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
 
-export default function HideOnAdmin({ children }: { children: ReactNode }) {
+export default function HideOnAdmin({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const pathname = usePathname();
-  const isAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
 
-  return isAdmin ? null : <>{children}</>;
+  const hidden =
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/members") ||
+    pathname === "/login";
+
+  if (hidden) return null;
+
+  return <>{children}</>;
 }

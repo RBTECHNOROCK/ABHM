@@ -12,7 +12,7 @@ export default function AdminLayoutClient({
 }) {
   const pathname = usePathname();
 
-  if (pathname === "/admin/login") {
+  if (pathname === "/login") {
     return <>{children}</>;
   }
 
