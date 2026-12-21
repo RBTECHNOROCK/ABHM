@@ -1,49 +1,49 @@
 "use client";
 
-import { useRouter, usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { useLanguage } from "@/components/providers/LanguageProvider";
+
+const HIDE_ON = [
+  "/members/dashboard",
+  "/members/profile",
+  "/members/appointments",
+  "/members/id-card",
+  "/members/plans",
+  "/members/notices",
+];
 
 export default function BackButton() {
-  const router = useRouter();
   const pathname = usePathname();
-  const { locale } = useLanguage();
-  
-  const isHindi = locale === "hi";
+  const router = useRouter();
 
-  // Do not show the back button on the Home page or Admin pages
-  if (pathname === "/" || pathname.startsWith("/admin")) {
+  // Hide on home page (exact match)
+  if (pathname === "/" || pathname === "/home") {
+    return null;
+  }
+
+  // Hide on member dashboard & sub-pages (the sub-nav handles navigation)
+  if (HIDE_ON.some((p) => pathname === p || pathname.startsWith(p + "/"))) {
     return null;
   }
 
   return (
-    <div style={{
-      maxWidth: "var(--max, 1180px)",
-      margin: "0 auto",
-      padding: "20px 24px 0",
-    }}>
-      <button
-        onClick={() => router.back()}
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: "8px",
-          background: "transparent",
-          border: "none",
-          color: "var(--navy, #102746)",
-          fontSize: "14px",
-          fontWeight: 600,
-          cursor: "pointer",
-          padding: "8px 12px",
-          borderRadius: "8px",
-          transition: "background 0.2s",
-        }}
-        onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"}
-        onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-      >
-        <ArrowLeft size={18} />
-        {isHindi ? "पीछे जाएं" : "Go Back"}
-      </button>
-    </div>
+    <button
+      onClick={() => router.back()}
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 6,
+        padding: "8px 0",
+        background: "transparent",
+        border: "none",
+        color: "#15274B",
+        fontWeight: 600,
+        fontSize: 14,
+        cursor: "pointer",
+      }}
+    >
+      <ArrowLeft size={16} />
+      पीछे जाएं
+    </button>
   );
 }

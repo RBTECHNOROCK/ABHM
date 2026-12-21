@@ -1,38 +1,44 @@
+"use client";
 
-import { Activity, Clock } from "lucide-react";
+import { Clock } from "lucide-react";
 
-export default function ActivityFeed() {
+interface Props {
+  data?: any[];
+}
+
+export default function ActivityFeed({ data = [] }: Props) {
   return (
-    <section className="admin-card">
+    <div className="admin-card">
       <div className="admin-card-header">
-        <div>
-          <h2 className="admin-card-title">Recent activity</h2>
-          <p className="admin-card-description">
-            Organization activity and administrative updates.
-          </p>
-        </div>
-
-        <span className="admin-stat-icon">
-          <Activity size={19} />
-        </span>
+        <h3 className="admin-card-title">Recent Activity</h3>
       </div>
 
-      <div className="admin-activity-list">
-        <div className="admin-activity-item">
-          <span className="admin-activity-dot" />
-
-          <div>
-            <p className="admin-activity-title">
-              Activity tracking is not connected yet.
-            </p>
-
-            <p className="admin-activity-time">
-              <Clock size={12} />
-              Waiting for backend activity API
-            </p>
-          </div>
+      {data.length === 0 ? (
+        <div className="admin-empty-state">
+          <p>No recent activity.</p>
         </div>
-      </div>
-    </section>
+      ) : (
+        <div className="admin-activity-list">
+          {data.slice(0, 6).map((item, i) => (
+            <div key={item._id || i} className="admin-activity-item">
+              <span className="admin-activity-dot" />
+              <div>
+                <div className="admin-activity-title">
+                  {item.title ||
+                    item.description ||
+                    `${item.fullName || "User"} submitted an application`}
+                </div>
+                <div className="admin-activity-time">
+                  <Clock size={11} />
+                  {item.createdAt
+                    ? new Date(item.createdAt).toLocaleString("en-IN")
+                    : "Just now"}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

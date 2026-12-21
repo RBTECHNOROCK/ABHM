@@ -60,7 +60,7 @@ export default function MemberProfilePage() {
       );
       if (res?.data?.url) {
         setProfile((p) => (p ? { ...p, photoUrl: res.data.url } : p));
-        setMessage("Photo uploaded. Save to apply.");
+        setMessage("Photo updated.");
       }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Upload failed");

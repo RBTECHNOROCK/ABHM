@@ -34,26 +34,6 @@ interface Appointment {
   status: "PENDING" | "ACTIVE" | "REVOKED" | "EXPIRED";
 }
 
-type ApprovalStatus = "PENDING" | "APPROVED" | "REJECTED";
-
-interface SessionUser {
-  id: string;
-  name: string;
-  email: string;
-  role: string;
-  memberNo?: string;
-  phone?: string;
-  photoUrl?: string;
-  district?: string;
-  state?: string;
-  designation?: string;
-  planName?: string;
-  validFrom?: string;
-  validUntil?: string;
-  approvalStatus?: ApprovalStatus;
-  approvalNote?: string;
-}
-
 function formatDate(d: string | undefined | null): string {
   if (!d) return "—";
   const date = new Date(d);
@@ -66,54 +46,52 @@ function formatDate(d: string | undefined | null): string {
 }
 
 export default function MemberDashboardPage() {
-  const { paymentInfo, isPaid, notices } = useMemberContext();
-  const [appointments, setAppointments] = useState<Appointment[]>([]);
-  const [user, setUser] = useState<SessionUser | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const {
+    paymentInfo,
+    isPaid,
+    isApproved,
+    approvalStatus,
+    user,
+    notices,
+    refreshAll,
+  } = useMemberContext();
 
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [apptLoading, setApptLoading] = useState(true);
+
+  // Fetch appointments on mount
   useEffect(() => {
     let active = true;
-
-    Promise.all([
-      api.get<{ success: boolean; data: SessionUser }>("/auth/me"),
-      api.get<{
+    api
+      .get<{
         success: boolean;
         data: { appointments: Appointment[]; cardUnlocked: boolean };
-      }>("/members/me/appointments"),
-    ])
-      .then(([meRes, apptRes]) => {
+      }>("/members/me/appointments")
+      .then((res) => {
         if (!active) return;
-        if (meRes?.success && meRes.data) setUser(meRes.data);
-        if (apptRes?.success && apptRes.data) {
-          setAppointments(apptRes.data.appointments || []);
+        if (res?.success && res.data) {
+          setAppointments(res.data.appointments || []);
         }
       })
-      .catch((err) => {
-        if (!active) return;
-        setError(err?.message || "Failed to load");
-      })
+      .catch(() => {})
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) setApptLoading(false);
       });
-
     return () => {
       active = false;
     };
   }, []);
 
-  if (loading) {
+  // Refresh payment + user on dashboard mount (in case user just came back from payment)
+  useEffect(() => {
+    refreshAll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (!user) {
     return (
       <p style={{ textAlign: "center", padding: 60, color: "#64748b" }}>
-        Loading...
-      </p>
-    );
-  }
-
-  if (error) {
-    return (
-      <p style={{ textAlign: "center", padding: 60, color: "#dc2626" }}>
-        {error}
+        Loading…
       </p>
     );
   }
@@ -121,14 +99,11 @@ export default function MemberDashboardPage() {
   const activeAppointment = appointments.find((a) => a.status === "ACTIVE");
   const hasActiveAppointment = Boolean(activeAppointment);
 
-  const approvalStatus = user?.approvalStatus || "APPROVED";
-  const isApproved = approvalStatus === "APPROVED";
   const isPending = approvalStatus === "PENDING";
   const isRejected = approvalStatus === "REJECTED";
 
-  // Lock rules: payment + active appointment + admin approval all required
-  const idCardUnlocked = isPaid && hasActiveAppointment && isApproved;
-  const letterUnlocked = isPaid && hasActiveAppointment && isApproved;
+  const idCardUnlocked = isPaid && isApproved;
+  const letterUnlocked = isPaid && isApproved && hasActiveAppointment;
 
   const planName = user?.planName || paymentInfo?.planName || "";
   const hasPlan = Boolean(planName);
@@ -162,7 +137,7 @@ export default function MemberDashboardPage() {
             flexShrink: 0,
           }}
         >
-          {user?.photoUrl ? (
+          {user.photoUrl ? (
             <img
               src={user.photoUrl}
               alt=""
@@ -174,7 +149,7 @@ export default function MemberDashboardPage() {
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 20, fontWeight: 800, marginBottom: 4 }}>
-            Welcome, {user?.name || "Member"}!
+            Welcome, {user.name || "Member"}!
           </div>
           <div
             style={{
@@ -186,8 +161,8 @@ export default function MemberDashboardPage() {
               alignItems: "center",
             }}
           >
-            {user?.memberNo && <span>Member No: {user.memberNo}</span>}
-            {user?.memberNo && hasPlan && (
+            {user.memberNo && <span>Member No: {user.memberNo}</span>}
+            {user.memberNo && hasPlan && (
               <span style={{ opacity: 0.5 }}>·</span>
             )}
             {hasPlan ? (
@@ -251,10 +226,7 @@ export default function MemberDashboardPage() {
         </Link>
       </div>
 
-      {/* ---------- STATUS BANNERS ---------- */}
-      {/* Order matters — only the first matching banner is shown.
-          REJECTED > payment pending > approval pending > active */}
-
+      {/* ============ STATUS BANNERS ============ */}
       {isRejected && (
         <div
           role="alert"
@@ -279,7 +251,7 @@ export default function MemberDashboardPage() {
             </div>
             <div style={{ fontSize: 13, color: "#7f1d1d", marginTop: 4 }}>
               Your membership application was rejected.{" "}
-              {user?.approvalNote
+              {user.approvalNote
                 ? `Reason: ${user.approvalNote}`
                 : "Please contact the organization for details."}
             </div>
@@ -300,11 +272,7 @@ export default function MemberDashboardPage() {
             flexWrap: "wrap",
           }}
         >
-          <AlertCircle
-            size={28}
-            color="#b45309"
-            style={{ flexShrink: 0 }}
-          />
+          <AlertCircle size={28} color="#b45309" style={{ flexShrink: 0 }} />
           <div style={{ flex: 1, minWidth: 220 }}>
             <div style={{ fontWeight: 800, fontSize: 15, color: "#92400e" }}>
               {hasPlan
@@ -323,8 +291,8 @@ export default function MemberDashboardPage() {
                 </>
               ) : (
                 <>
-                  You haven't selected a membership plan yet. Choose a plan and
-                  complete payment to unlock all member features.
+                  You haven&apos;t selected a membership plan yet. Choose a plan
+                  and complete payment to unlock all member features.
                 </>
               )}
             </div>
@@ -382,7 +350,7 @@ export default function MemberDashboardPage() {
         </div>
       )}
 
-      {isApproved && isPaid && hasPlan && (
+      {isApproved && isPaid && (
         <div
           style={{
             background: "#dcfce7",
@@ -399,11 +367,11 @@ export default function MemberDashboardPage() {
         >
           <CheckCircle size={18} />
           <span>
-            Your <strong>{planName}</strong> membership is active
-            {user?.validUntil
-              ? ` — valid until ${formatDate(user.validUntil)}`
-              : user?.validFrom
-              ? ` — valid from ${formatDate(user.validFrom)}`
+            Your <strong>{planName || "membership"}</strong> is active
+            {paymentInfo?.validUntil
+              ? ` — valid until ${formatDate(paymentInfo.validUntil)}`
+              : paymentInfo?.validFrom
+              ? ` — valid from ${formatDate(paymentInfo.validFrom)}`
               : ""}
             .
           </span>
@@ -445,7 +413,7 @@ export default function MemberDashboardPage() {
                 ? "Payment pending"
                 : !isApproved
                 ? "Approval pending"
-                : "No active appointment"}
+                : "Unavailable"}
             </div>
           </div>
         </Link>
@@ -539,7 +507,11 @@ export default function MemberDashboardPage() {
         <h2 style={{ margin: "0 0 16px", fontSize: 18, color: "#15274B" }}>
           Your Appointments
         </h2>
-        {appointments.length === 0 ? (
+        {apptLoading ? (
+          <p style={{ color: "#64748b", fontSize: 14, margin: 0 }}>
+            Loading…
+          </p>
+        ) : appointments.length === 0 ? (
           <p style={{ color: "#64748b", fontSize: 14, margin: 0 }}>
             No appointments yet. An admin can assign you a role.
           </p>

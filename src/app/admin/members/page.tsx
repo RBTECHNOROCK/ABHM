@@ -115,6 +115,11 @@ const fields: FieldConfig[] = [
   { name: "name", label: "Name", type: "text", required: true },
   { name: "email", label: "Email", type: "text", required: true },
   { name: "phone", label: "Phone", type: "text", required: true },
+  { name: "state", label: "State", type: "text" },
+  { name: "district", label: "District", type: "text" },
+  { name: "block", label: "Block / Tehsil", type: "text" },
+  { name: "pincode", label: "PIN code", type: "text" },
+  { name: "designation", label: "Designation (shown on ID card)", type: "text" },
 
   // ---- Hierarchy assignment ----
   {
@@ -138,6 +143,16 @@ const fields: FieldConfig[] = [
     })),
     help: "Role label/order are stamped by the backend from the catalog.",
   },
+  {
+    name: "approvalStatus",
+    label: "Approval",
+    type: "select",
+    options: [
+      { value: "PENDING", label: "Pending" },
+      { value: "APPROVED", label: "Approved" },
+      { value: "REJECTED", label: "Rejected" },
+    ],
+  },
 
   // ---- Status ----
   {
@@ -146,7 +161,8 @@ const fields: FieldConfig[] = [
     type: "select",
     options: [
       { value: "active", label: "Active (can log in)" },
-      { value: "inactive", label: "Inactive (login blocked)" },
+      { value: "inactive", label: "Inactive (can log in, sees notice)" },
+      { value: "blocked", label: "Blocked (login blocked)" },
     ],
   },
   {

@@ -72,7 +72,7 @@ export default function Footer() {
           
           <p style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "12px", lineHeight: "1.4", fontSize: "12px" }}>
             <Mail size={15} style={{ flexShrink: 0, color: "var(--hero-gold)" }} />
-            <a href="mailto:vijaynarayanabhm@gmail.com" style={{ color: "inherit", textDecoration: "none"}}>
+            <a href="mailto:vijaynarayanabhm@gmail.com" style={{ color: "inherit", textDecoration: "none" }}>
               vijaynarayanabhm@gmail.com
             </a>
           </p>
@@ -100,12 +100,42 @@ export default function Footer() {
 
       {/* Footer Bottom */}
       <div className="footer-bottom" style={{ padding: "10px 0" }}>
-        <div className="container">
+        <div
+          className="container"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "8px",
+          }}
+        >
           <span style={{ lineHeight: "1.3", fontSize: "11px" }}>
             © {new Date().getFullYear()} {tr("footer.copyright")}
           </span>
           <span style={{ lineHeight: "1.3", fontSize: "11px" }}>
             {tr("footer.organizationService")}
+          </span>
+          <span
+            style={{
+              lineHeight: "1.3",
+              fontSize: "11px",
+              opacity: 0.85,
+            }}
+          >
+            Designed & Developed by{" "}
+            <a
+              href="https://www.varchasvindia.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                color: "var(--hero-gold)",
+                fontWeight: 700,
+                textDecoration: "none",
+              }}
+            >
+              Varchasv India
+            </a>
           </span>
         </div>
       </div>

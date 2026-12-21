@@ -12,7 +12,8 @@ export type FieldType =
   | "date"
   | "select"
   | "checkbox"
-  | "image";
+  | "image"
+  | "password";
 
 export interface FieldConfig {
   name: string;
@@ -278,9 +279,19 @@ function EditModal({
   onClose: () => void;
   onSave: (values: Record<string, unknown>) => void;
 }) {
-  const [values, setValues] = useState<Record<string, unknown>>(
-    initial ?? emptyValues(fields)
-  );
+  const [values, setValues] = useState<Record<string, unknown>>(() => {
+    if (!initial) return emptyValues(fields);
+    // <input type="date"> needs YYYY-MM-DD; the API returns ISO timestamps.
+    // Password fields always start empty (never prefilled).
+    const v: Record<string, unknown> = { ...initial };
+    for (const f of fields) {
+      if (f.type === "date" && typeof v[f.name] === "string") {
+        v[f.name] = String(v[f.name]).slice(0, 10);
+      }
+      if (f.type === "password") v[f.name] = "";
+    }
+    return v;
+  });
   const [uploadingField, setUploadingField] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
 
@@ -440,6 +451,17 @@ function EditModal({
           </div>
         );
       }
+      case "password":
+        return (
+          <input
+            {...common}
+            type="password"
+            autoComplete="new-password"
+            value={String(v ?? "")}
+            placeholder={field.placeholder}
+            onChange={(e) => setValue(field.name, e.target.value)}
+          />
+        );
       default:
         return (
           <input

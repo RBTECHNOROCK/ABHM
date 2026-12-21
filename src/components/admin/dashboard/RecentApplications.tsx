@@ -1,116 +1,82 @@
-
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-import { api } from "@/lib/api";
-import DataTable, { type Column } from "../DataTable";
+import { ArrowRight, ClipboardList } from "lucide-react";
 
-interface Application {
-  _id: string;
-  applicationNo?: string;
-  fullName?: string;
-  name?: string;
-  email?: string;
-  status?: string;
-  createdAt?: string;
+interface Props {
+  data?: any[];
 }
 
-function extractRows<T>(response: any): T[] {
-  if (Array.isArray(response?.data)) return response.data;
-  if (Array.isArray(response?.data?.items)) return response.data.items;
-  if (Array.isArray(response?.items)) return response.items;
-  return [];
-}
-
-function getStatusClass(status?: string) {
-  switch (status?.toUpperCase()) {
-    case "APPROVED":
-      return "admin-badge-success";
-    case "REJECTED":
-      return "admin-badge-danger";
-    case "PENDING":
-      return "admin-badge-warning";
-    default:
-      return "admin-badge";
-  }
-}
-
-export default function RecentApplications() {
-  const [rows, setRows] = useState<Application[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    api
-      .get<unknown>("/admin/applications")
-      .then((response) => setRows(extractRows<Application>(response)))
-      .catch((err) =>
-        setError(err.message || "Could not load applications.")
-      )
-      .finally(() => setLoading(false));
-  }, []);
-
-  const columns: Column<Application>[] = [
-    {
-      key: "applicationNo",
-      header: "Application ID",
-      render: (row) => row.applicationNo || row._id,
-    },
-    {
-      key: "fullName",
-      header: "Applicant",
-      render: (row) => row.fullName || row.name || "—",
-    },
-    {
-      key: "email",
-      header: "Email",
-      render: (row) => row.email || "—",
-    },
-    {
-      key: "status",
-      header: "Status",
-      render: (row) => (
-        <span className={`admin-badge ${getStatusClass(row.status)}`}>
-          {row.status || "Unknown"}
-        </span>
-      ),
-    },
-  ];
+export default function RecentApplications({ data = [] }: Props) {
+  const rows = data.slice(0, 6);
 
   return (
-    <section className="admin-card">
+    <div className="admin-card">
       <div className="admin-card-header">
         <div>
-          <h2 className="admin-card-title">Recent applications</h2>
+          <h3 className="admin-card-title">Recent Applications</h3>
           <p className="admin-card-description">
-            Latest membership applications received.
+            Latest membership applications awaiting review.
           </p>
         </div>
-
         <Link
           href="/admin/applications"
           className="admin-btn admin-btn-outline"
+          style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
         >
-          View all <ArrowRight size={15} />
+          View all <ArrowRight size={13} />
         </Link>
       </div>
 
-      {error ? (
-        <div className="admin-toast admin-toast-error" role="alert">
-          {error}
+      {rows.length === 0 ? (
+        <div className="admin-empty-state">
+          <ClipboardList size={28} color="#94a3b8" />
+          <h3>No recent applications</h3>
+          <p>New applications will appear here.</p>
         </div>
       ) : (
         <div className="admin-table-container">
-          <DataTable
-            columns={columns}
-            rows={rows.slice(0, 5)}
-            loading={loading}
-            emptyText="No applications available."
-          />
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th>Applicant</th>
+                <th>Plan</th>
+                <th>Status</th>
+                <th>Payment</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row._id || row.id}>
+                  <td>
+                    <div className="admin-table-name">
+                      {row.fullName || row.name}
+                    </div>
+                    <span className="admin-table-secondary">{row.email}</span>
+                  </td>
+                  <td>{row.planSnapshot?.name || row.planName || "—"}</td>
+                  <td>
+                    <span className="admin-badge admin-badge-warning">
+                      {row.status || "PENDING"}
+                    </span>
+                  </td>
+                  <td>
+                    <span
+                      className={`admin-badge ${
+                        row.paymentStatus === "PAID"
+                          ? "admin-badge-success"
+                          : "admin-badge-warning"
+                      }`}
+                    >
+                      {row.paymentStatus || "PENDING"}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
-    </section>
+    </div>
   );
 }

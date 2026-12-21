@@ -6,6 +6,7 @@ import HideOnAdmin from "@/components/layout/HideOnAdmin";
 import { LanguageProvider } from "@/components/providers/LanguageProvider";
 import WhatsAppWidget from "@/components/layout/home/WhatsAppWidget";
 import BackButton from "@/components/layout/BackButton";
+import HtmlLangSync from "@/components/providers/HtmlLangSync";
 
 export const metadata: Metadata = {
   title: "अखिल भारतीय हिन्दू महासभा",
@@ -21,10 +22,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="hi">
+    <html lang="hi" suppressHydrationWarning>
       <body>
         <LanguageProvider>
-          
+           <HtmlLangSync />  
           <HideOnAdmin>
             <Header />
           </HideOnAdmin>

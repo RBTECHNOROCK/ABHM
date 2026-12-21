@@ -14,56 +14,60 @@ type LanguageContextValue = {
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
-export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>("hi");
+const STORAGE_KEY = "mahasabha-locale";
 
+// 🔑 Read locale SYNCHRONOUSLY before first render (client-only).
+// This prevents the "flashes to Hindi, then switches to English" flicker.
+function readInitialLocale(): Locale {
+  if (typeof window === "undefined") return "hi";
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    return saved === "en" || saved === "hi" ? saved : "hi";
+  } catch {
+    return "hi";
+  }
+}
+
+export function LanguageProvider({ children }: { children: React.ReactNode }) {
+  // ⚡ Initial state is read from localStorage synchronously — NO useEffect flash
+  const [locale, setLocaleState] = useState<Locale>(() => readInitialLocale());
+
+  // Keep localStorage in sync when locale changes
   useEffect(() => {
-    const saved = window.localStorage.getItem("mahasabha-locale");
-    if (saved === "hi" || saved === "en") setLocaleState(saved);
-  }, []);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, locale);
+    } catch {
+      // ignore private mode / quota
+    }
+  }, [locale]);
 
   const setLocale = (next: Locale) => {
     setLocaleState(next);
-    window.localStorage.setItem("mahasabha-locale", next);
   };
 
-  // 1. Inline translation (Simple & Fast)
+  // Inline translation — instant
   const t = (hi: string, en: string) => (locale === "hi" ? hi : en);
 
-  // 2. Advanced centralized translation
+  // Centralized translation — instant (translations are bundled)
   const tr = (key: string): string => {
-    // Split the key by dots: "updates.noticesList.0.titleHi" => ["updates", "noticesList", "0", "titleHi"]
     const keys = key.split(".");
     let result: any = translations;
 
     for (const k of keys) {
       if (result === undefined || result === null) return key;
-
-      // Handle Array indexing (e.g., "0", "1", "2")
       if (Array.isArray(result) && !isNaN(Number(k))) {
         result = result[Number(k)];
-      } 
-      // Handle Object keys
-      else if (typeof result === "object" && result[k] !== undefined) {
+      } else if (typeof result === "object" && result[k] !== undefined) {
         result = result[k];
-      } 
-      // Key not found
-      else {
+      } else {
         return key;
       }
     }
 
-    // If the final result is a plain string, return it directly
-    if (typeof result === "string") {
-      return result;
-    }
-
-    // If the final result is an object with `hi` and `en` keys, return the correct one
+    if (typeof result === "string") return result;
     if (result && typeof result === "object" && result[locale]) {
       return result[locale];
     }
-
-    // Fallback: return the raw key if nothing matches
     return key;
   };
 

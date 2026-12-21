@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
   LayoutDashboard,
   ClipboardList,
@@ -17,7 +18,11 @@ import {
   IdCard,
   UserCog,
   X,
+  ExternalLink,
+  ShieldCheck,
 } from "lucide-react";
+// import { ABHMLogo } from "@/components/brand/ABHMLogo";
+import { api } from "@/lib/api";
 
 interface NavLink {
   label: string;
@@ -31,7 +36,10 @@ interface NavGroup {
 }
 
 const groups: NavGroup[] = [
-  { title: "OVERVIEW", links: [{ label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard }] },
+  {
+    title: "OVERVIEW",
+    links: [{ label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard }],
+  },
   {
     title: "MEMBERSHIP",
     links: [
@@ -41,7 +49,10 @@ const groups: NavGroup[] = [
       { label: "ID Cards", href: "/admin/id-cards", icon: IdCard },
     ],
   },
-  { title: "ORGANIZATION", links: [{ label: "Organization", href: "/admin/organization", icon: Network }] },
+  {
+    title: "ORGANIZATION",
+    links: [{ label: "Organization", href: "/admin/organization", icon: Network }],
+  },
   {
     title: "CONTENT",
     links: [
@@ -61,6 +72,13 @@ const groups: NavGroup[] = [
   },
 ];
 
+interface AdminUser {
+  name?: string;
+  email?: string;
+  role?: string;
+  photoUrl?: string;
+}
+
 export default function AdminSidebar({
   open,
   onClose,
@@ -69,24 +87,60 @@ export default function AdminSidebar({
   onClose: () => void;
 }) {
   const pathname = usePathname();
+  const [admin, setAdmin] = useState<AdminUser | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .get<{ success: boolean; data: AdminUser }>("/auth/me")
+      .then((res) => {
+        if (active && res?.success && res.data) setAdmin(res.data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const initial = (admin?.name || "A").trim().charAt(0).toUpperCase();
+  const roleLabel =
+    admin?.role === "SUPER_ADMIN"
+      ? "Super Admin"
+      : admin?.role === "ADMIN"
+      ? "Admin"
+      : "Administrator";
 
   return (
     <aside className={`admin-sidebar ${open ? "open" : ""}`}>
-      {/* ===== Brand (bare logo, no badge) ===== */}
+      {/* ===== Brand ===== */}
       <div className="admin-sidebar-brand">
-        <Link href="/admin/dashboard" className="admin-brand-link" onClick={onClose}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/logo/logo_trans.png"
-            alt="Akhil Bharatiya Hindu Mahasabha"
-            className="admin-sidebar-logo"
-            onError={(e) => {
-              (e.currentTarget as HTMLImageElement).style.display = "none";
+        <Link
+          href="/admin/dashboard"
+          className="admin-brand-link"
+          onClick={onClose}
+        >
+          <div
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: 10,
+              background: "#fff",
+              border: "1px solid #e5eaf1",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: 4,
+              flexShrink: 0,
             }}
-          />
+          >
+            {/* <ABHMLogo /> */}
+           <img src="/images/logo/logo_trans.png" alt="ABHM Logo" style={{ width: 28, height: 28 }} />
+          </div>
           <span className="admin-brand-text">
-            <span className="admin-brand-title">ABHM</span>
-            <span className="admin-brand-subtitle">Admin Portal</span>
+            <span className="admin-brand-title" style={{ fontSize: 14.5 }}>
+              सदस्य प्रशासन
+            </span>
+            <span className="admin-brand-subtitle">ABHM Admin Portal</span>
           </span>
         </Link>
 
@@ -100,6 +154,113 @@ export default function AdminSidebar({
         </button>
       </div>
 
+      {/* ===== Admin Identity Card ===== */}
+      {/* {admin && (
+        <div
+          style={{
+            margin: "4px 12px 12px",
+            padding: "12px 12px",
+            borderRadius: 14,
+            background: "linear-gradient(135deg, #0b1d45, #15274B)",
+            color: "#fff",
+            position: "relative",
+            overflow: "hidden",
+          }}
+        >
+          <div
+            style={{
+              position: "absolute",
+              top: -30,
+              right: -30,
+              width: 90,
+              height: 90,
+              borderRadius: "50%",
+              background: "rgba(232,123,39,0.16)",
+            }}
+          />
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 10,
+              position: "relative",
+              zIndex: 1,
+            }}
+          >
+            <div
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: "50%",
+                background: "linear-gradient(135deg, #E87B27, #cf681a)",
+                color: "#fff",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: 15,
+                fontWeight: 800,
+                flexShrink: 0,
+                border: "2px solid rgba(255,255,255,0.4)",
+                overflow: "hidden",
+              }}
+            >
+              {admin.photoUrl ? (
+                <img
+                  src={admin.photoUrl}
+                  alt=""
+                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                />
+              ) : (
+                initial
+              )}
+            </div>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div
+                style={{
+                  fontSize: 13,
+                  fontWeight: 800,
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+              >
+                {admin.name || "Admin"}
+              </div>
+              <div
+                style={{
+                  fontSize: 10.5,
+                  opacity: 0.8,
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+              >
+                {admin.email || "admin@abhm.org"}
+              </div>
+            </div>
+          </div>
+          <div
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 5,
+              marginTop: 10,
+              padding: "3px 10px",
+              borderRadius: 999,
+              background: "rgba(232,123,39,0.25)",
+              color: "#FCD34D",
+              fontSize: 10,
+              fontWeight: 700,
+              position: "relative",
+              zIndex: 1,
+            }}
+          >
+            <ShieldCheck size={11} />
+            {roleLabel}
+          </div>
+        </div>
+      )} */}
+
       {/* ===== Nav ===== */}
       <nav className="admin-sidebar-nav">
         {groups.map((group) => (
@@ -109,7 +270,8 @@ export default function AdminSidebar({
               {group.links.map(({ label, href, icon: Icon, disabled }) => {
                 const active =
                   pathname === href ||
-                  (href !== "/admin/dashboard" && pathname.startsWith(href + "/"));
+                  (href !== "/admin/dashboard" &&
+                    pathname.startsWith(href + "/"));
 
                 if (disabled) {
                   return (
@@ -119,7 +281,7 @@ export default function AdminSidebar({
                       aria-disabled="true"
                       title="Coming soon"
                     >
-                      <Icon size={18} strokeWidth={1.8} />
+                      <Icon size={17} strokeWidth={1.8} />
                       <span>{label}</span>
                       <span className="admin-sidebar-soon">Soon</span>
                     </span>
@@ -134,7 +296,7 @@ export default function AdminSidebar({
                     aria-current={active ? "page" : undefined}
                     className={`admin-sidebar-link ${active ? "active" : ""}`}
                   >
-                    <Icon size={18} strokeWidth={1.8} />
+                    <Icon size={17} strokeWidth={1.8} />
                     <span>{label}</span>
                   </Link>
                 );
@@ -144,9 +306,27 @@ export default function AdminSidebar({
         ))}
       </nav>
 
+      {/* ===== Footer ===== */}
       <div className="admin-sidebar-footer">
         <p>Akhil Bharatiya Hindu Mahasabha</p>
         <span>Administration Portal</span>
+        <Link
+          href="/"
+          onClick={onClose}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 5,
+            marginTop: 10,
+            fontSize: 11.5,
+            fontWeight: 700,
+            color: "#E87B27",
+            textDecoration: "none",
+          }}
+        >
+          <ExternalLink size={12} />
+          View Public Site
+        </Link>
       </div>
     </aside>
   );

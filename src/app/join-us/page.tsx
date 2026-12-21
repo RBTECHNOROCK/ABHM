@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { PageHero } from "@/components/providers/PageHero";
 import { ContentSection } from "@/components/providers/ContentSection";
 import { api, ApiError } from "@/lib/api";
@@ -29,15 +30,32 @@ interface CreateApplicationResponse {
     id: string;
     applicationNo: string;
     plan?: { id: string; slug: string; name: string; amount: number };
+    member?: { id: string; email: string; approvalStatus: string };
+  };
+  message?: string;
+}
+
+interface LoginResponse {
+  success: boolean;
+  data?: {
+    id: string;
+    name: string;
+    email: string;
+    role: string;
+    kind?: "admin" | "member";
+    status?: string;
+    approvalStatus?: string;
   };
   message?: string;
 }
 
 export default function JoinUsPage() {
+  const router = useRouter();
   const [sent, setSent] = useState(false);
   const [applicationNo, setApplicationNo] = useState<string>("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [statusMessage, setStatusMessage] = useState<string>("");
 
   const [form, setForm] = useState({
     name: "",
@@ -64,6 +82,7 @@ export default function JoinUsPage() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    setStatusMessage("");
 
     // --- client-side validation ---
     if (form.password.length < 8) {
@@ -87,8 +106,9 @@ export default function JoinUsPage() {
 
     setBusy(true);
     try {
+      // ── Step 1: create application (+ Member is created server-side) ────
+      setStatusMessage("आवेदन जमा हो रहा है…");
       const res = await api.post<CreateApplicationResponse>("/applications", {
-        // identity (backend accepts both new + legacy names)
         fullName: form.name,
         guardianName: form.guardian,
         phone: form.mobile,
@@ -96,23 +116,64 @@ export default function JoinUsPage() {
         email: form.email,
         password: form.password,
 
-        // location
         state: form.state,
         district: form.district,
         block: form.block,
         pincode: form.pincode || undefined,
         occupation: form.occupation,
 
-        // membership
         membershipPlanSlug: form.membershipPlanSlug,
         purpose: form.purpose,
-
-        // required by controller
         paymentMethod: "MANUAL",
       });
 
       setApplicationNo(res?.data?.applicationNo ?? "");
+
+      // ── Step 2: auto-login with the same credentials ────────────────────
+      // This sets the httpOnly accessToken/refreshToken cookies so the
+      // dashboard can call authenticated endpoints immediately.
+      setStatusMessage("लॉगिन हो रहा है…");
+      try {
+        const login = await api.post<LoginResponse>("/auth/login", {
+          email: form.email,
+          password: form.password,
+        });
+
+        if (login?.success) {
+          // ── Step 3: fetch the full member profile via /auth/me ──────────
+          // (Optional — the dashboard fetches it anyway on mount, but we
+          //  warm it here to make sure everything is ready before redirect.)
+          setStatusMessage("प्रोफ़ाइल लोड हो रही है…");
+          try {
+            await api.get("/auth/me");
+          } catch {
+            // Non-fatal — dashboard will refetch
+          }
+
+          setStatusMessage("");
+          setSent(true);
+
+          // ── Step 4: redirect to dashboard ───────────────────────────────
+          // Short delay so the success card renders briefly. Remove if you
+          // want immediate redirect.
+          setTimeout(() => {
+            router.replace("/members/dashboard");
+            router.refresh();
+          }, 600);
+          return;
+        }
+      } catch (loginErr) {
+        // Registration succeeded but login failed — show the confirmation
+        // card but tell the user to log in manually.
+        console.error("Auto-login failed:", loginErr);
+        setSent(true);
+        setStatusMessage("");
+        return;
+      }
+
+      // Registration succeeded, login response didn't have success: true
       setSent(true);
+      setStatusMessage("");
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
@@ -142,7 +203,8 @@ export default function JoinUsPage() {
             <h2 style={{ color: "white" }}>संगठन का हिस्सा बनें</h2>
             <p style={{ color: "#d0d9e5" }}>
               आवेदन की जाँच और स्वीकृति अधिकृत पदाधिकारी द्वारा की जाएगी।
-              स्वीकृति के बाद आप इसी ईमेल/पासवर्ड से लॉगिन कर सकेंगे।
+              आवेदन जमा होने के बाद आप तुरंत लॉगिन कर सकेंगे — कुछ सुविधाएँ
+              स्वीकृति के बाद अनलॉक होंगी।
             </p>
             <ul style={{ color: "#e8edf4", fontSize: 12 }}>
               <li>व्यक्तिगत जानकारी</li>
@@ -162,7 +224,6 @@ export default function JoinUsPage() {
               </p>
             )}
 
-            {/* When submitted successfully, replace the form with the confirmation */}
             {sent ? (
               <div
                 style={{
@@ -181,26 +242,39 @@ export default function JoinUsPage() {
                   </p>
                 )}
                 <p style={{ fontSize: 13, color: "var(--muted)", marginBottom: 12 }}>
-                  समीक्षा के बाद आपके ईमेल पर सूचना भेजी जाएगी। स्वीकृति के बाद
-                  आप इसी ईमेल/पासवर्ड से लॉगिन कर सकेंगे।
+                  आपको सदस्य डैशबोर्ड पर भेजा जा रहा है… यदि रीडायरेक्ट नहीं होता तो
+                  नीचे बटन दबाकर सीधे डैशबोर्ड पर जाएँ।
                 </p>
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => {
-                    setSent(false);
-                    setApplicationNo("");
-                    setForm({
-                      name: "", guardian: "", mobile: "", dob: "",
-                      state: "", district: "", block: "", pincode: "",
-                      email: "", password: "", confirmPassword: "",
-                      membershipPlanSlug: "", occupation: "", purpose: "",
-                      agree: false,
-                    });
-                  }}
-                >
-                  नया आवेदन भरें
-                </button>
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => {
+                      router.replace("/members/dashboard");
+                      router.refresh();
+                    }}
+                  >
+                    डैशबोर्ड खोलें →
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{ background: "#fff", color: "#166534", border: "1px solid #166534" }}
+                    onClick={() => {
+                      setSent(false);
+                      setApplicationNo("");
+                      setForm({
+                        name: "", guardian: "", mobile: "", dob: "",
+                        state: "", district: "", block: "", pincode: "",
+                        email: "", password: "", confirmPassword: "",
+                        membershipPlanSlug: "", occupation: "", purpose: "",
+                        agree: false,
+                      });
+                    }}
+                  >
+                    नया आवेदन भरें
+                  </button>
+                </div>
               </div>
             ) : (
               <>
@@ -218,7 +292,6 @@ export default function JoinUsPage() {
                     </div>
                   ))}
 
-                  {/* PIN code — before occupation */}
                   <div className="field">
                     <label>पिन कोड</label>
                     <input
@@ -252,7 +325,6 @@ export default function JoinUsPage() {
                     </select>
                   </div>
 
-                  {/* PURPOSE — native select dropdown */}
                   <div className="field full">
                     <label>संगठन से जुड़ने का उद्देश्य *</label>
                     <select
@@ -274,7 +346,7 @@ export default function JoinUsPage() {
                   खाता बनाएँ (लॉगिन के लिए)
                 </h3>
                 <p style={{ fontSize: 12, color: "var(--muted)", marginBottom: 12 }}>
-                  स्वीकृति के बाद आप इसी ईमेल और पासवर्ड से सदस्य लॉगिन कर सकेंगे।
+                  आवेदन जमा होते ही आप इसी ईमेल और पासवर्ड से स्वचालित रूप से लॉगिन हो जाएँगे।
                 </p>
                 <div className="form-grid">
                   <div className="field full">
@@ -326,6 +398,19 @@ export default function JoinUsPage() {
                   />
                   मैं पुष्टि करता/करती हूँ कि दी गई जानकारी सही है।
                 </label>
+
+                {statusMessage && (
+                  <p
+                    style={{
+                      margin: "0 0 12px",
+                      fontSize: 13,
+                      color: "#1e40af",
+                      fontWeight: 600,
+                    }}
+                  >
+                    {statusMessage}
+                  </p>
+                )}
 
                 <button className="btn" type="submit" disabled={busy}>
                   {busy ? "जमा हो रहा है…" : "आवेदन जमा करें →"}

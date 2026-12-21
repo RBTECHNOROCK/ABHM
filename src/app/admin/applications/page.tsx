@@ -183,9 +183,9 @@ export default function ApplicationsPage() {
     setMarkingPaid(true);
     setReviewError("");
     try {
-      await api.patch(`/admin/applications/${app._id}/review`, {
-        status: app.status,
-        paymentStatus: "PAID",
+      // Review only accepts APPROVED/REJECTED/UNDER_REVIEW — payment has its own endpoint
+      await api.patch(`/admin/payments/${app._id}/manual-review`, {
+        status: "PAID",
       });
       await load();
       // refresh the modal's row

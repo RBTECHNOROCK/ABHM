@@ -1,13 +1,35 @@
 "use client";
 
+import { useRef } from "react";
 import { ArrowRight, Users } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 
 export function HomeHero() {
   const { tr } = useLanguage();
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   return (
     <section className="hero">
+      {/* Poster image — visible while the video loads or if it fails */}
+      <div className="hero-poster" aria-hidden="true" />
+
+      {/* Flag video — fades in over the poster once ready */}
+      <video
+        ref={videoRef}
+        src="/images/"
+        className="hero-video"
+        autoPlay
+        loop
+        muted
+        playsInline
+        preload="metadata"
+        aria-hidden="true"
+        onLoadedData={(e) => {
+          e.currentTarget.classList.add("loaded");
+        }}
+      />
+
+      {/* Dark gradient overlay */}
       <div className="hero-overlay" />
 
       <div className="container hero-content">

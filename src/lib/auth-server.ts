@@ -10,12 +10,14 @@ export interface SessionUser {
   scopeId?: string;
 }
 
-const BACKEND = process.env.BACKEND_URL ?? "http://localhost:5001";
+const BACKEND = (
+  process.env.BACKEND_URL ?? process.env.API_PROXY_TARGET ?? "http://localhost:5001"
+).replace(/\/+$/, "");
 
 export async function getServerUser(): Promise<SessionUser | null> {
   const cookieStore = await cookies();
   try {
-    const res = await fetch(`${BACKEND}/api/auth/me`, {
+    const res = await fetch(`${BACKEND}/api/v1/auth/me`, {
       headers: { cookie: cookieStore.toString() },
       cache: "no-store",
     });

@@ -14,6 +14,7 @@ interface OrderResponse {
     amount: number;
     currency: string;
     keyId: string;
+    prefill?: { name?: string; email?: string; contact?: string };
   };
 }
 
@@ -72,7 +73,7 @@ function PaymentForm() {
 
     api
       .get<{ success: boolean; data: ApplicationInfo }>(
-        `/admin/applications/${applicationId}`
+        `/members/me/applications/${applicationId}`
       )
       .then((res) => {
         if (res?.success && res.data) {
@@ -101,7 +102,7 @@ function PaymentForm() {
         throw new Error("Failed to create payment order");
       }
 
-      const { orderId, amount, currency, keyId } = orderRes.data;
+      const { orderId, amount, currency, keyId, prefill } = orderRes.data;
 
       // Step 2: Open Razorpay checkout
       if (!window.Razorpay) {
@@ -140,9 +141,9 @@ function PaymentForm() {
           }
         },
         prefill: {
-          name: "",
-          email: "",
-          contact: "",
+          name: prefill?.name || "",
+          email: prefill?.email || "",
+          contact: prefill?.contact || "",
         },
         theme: {
           color: "#E87B27",

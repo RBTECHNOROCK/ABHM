@@ -2093,3 +2093,31 @@
   overflow-y: auto;
   min-height: 0;
 }
+
+/* Premium active sidebar link */
+.admin-sidebar-link.active {
+  position: relative;
+  background: #fff0e2;
+  color: #E87B27;
+  font-weight: 700;
+}
+
+.admin-sidebar-link.active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: #E87B27;
+}
+
+.admin-sidebar-link {
+  transition: background 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.admin-sidebar-link:hover {
+  background: #f6f8fc;
+  color: #15274B;
+}
