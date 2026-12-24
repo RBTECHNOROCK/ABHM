@@ -32,18 +32,25 @@ const INSTRUCTIONS = [
 ];
 
 export default function IDCardPrintable({ data }: { data: IDCardData }) {
-  // Inject print + card styles once
   useEffect(() => {
     const id = "abhm-idcard-print-css";
+
     if (document.getElementById(id)) return;
 
     const style = document.createElement("style");
     style.id = id;
+
     style.textContent = `
       @media print {
-        /* Hide everything except the cards */
-        body * { visibility: hidden !important; }
-        #abhm-idcard-root, #abhm-idcard-root * { visibility: visible !important; }
+        body * {
+          visibility: hidden !important;
+        }
+
+        #abhm-idcard-root,
+        #abhm-idcard-root * {
+          visibility: visible !important;
+        }
+
         #abhm-idcard-root {
           position: absolute;
           left: 0;
@@ -52,6 +59,7 @@ export default function IDCardPrintable({ data }: { data: IDCardData }) {
           margin: 0;
           padding: 0;
         }
+
         .admin-modal-overlay {
           position: static !important;
           background: white !important;
@@ -59,6 +67,7 @@ export default function IDCardPrintable({ data }: { data: IDCardData }) {
           padding: 0 !important;
           overflow: visible !important;
         }
+
         .admin-modal {
           max-width: none !important;
           max-height: none !important;
@@ -66,13 +75,18 @@ export default function IDCardPrintable({ data }: { data: IDCardData }) {
           box-shadow: none !important;
           border: 0 !important;
         }
+
         .admin-modal-header,
         .admin-modal-footer,
-        button { display: none !important; }
+        button {
+          display: none !important;
+        }
+
         .admin-modal-body {
           padding: 0 !important;
           background: white !important;
         }
+
         @page {
           size: A4;
           margin: 10mm;
@@ -96,7 +110,7 @@ export default function IDCardPrintable({ data }: { data: IDCardData }) {
         box-shadow: 0 2mm 6mm rgba(15, 23, 42, 0.15);
         overflow: hidden;
         position: relative;
-        font-family: "Noto Sans Devanagari", "Mangal", "Arial", sans-serif;
+        font-family: "Noto Sans Devanagari", "Mangal", Arial, sans-serif;
         display: flex;
         flex-direction: column;
         page-break-inside: avoid;
@@ -104,7 +118,8 @@ export default function IDCardPrintable({ data }: { data: IDCardData }) {
         print-color-adjust: exact;
       }
 
-      /* ================= FRONT — overflow-safe ================= */
+      /* HEADER */
+
       .ic-header {
         background: #fff7ed;
         border-bottom: 0.5mm solid #E87B27;
@@ -115,6 +130,7 @@ export default function IDCardPrintable({ data }: { data: IDCardData }) {
         min-height: 11mm;
         flex-shrink: 0;
       }
+
       .ic-logo {
         width: 9mm;
         height: 9mm;
@@ -131,20 +147,33 @@ export default function IDCardPrintable({ data }: { data: IDCardData }) {
         font-size: 3mm;
         line-height: 1;
       }
-      .ic-logo img { width: 100%; height: 100%; object-fit: contain; }
-      .ic-header-center { flex: 1; text-align: center; line-height: 1.12; }
+
+      .ic-logo img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+
+      .ic-header-center {
+        flex: 1;
+        text-align: center;
+        line-height: 1.12;
+      }
+
       .ic-tagline {
         font-size: 2mm;
         color: #E87B27;
         font-weight: 600;
         letter-spacing: 0.2px;
       }
+
       .ic-org-name {
         font-size: 4.2mm;
         font-weight: 800;
         color: #E87B27;
         letter-spacing: 0.2px;
       }
+
       .ic-card-title {
         font-size: 2.6mm;
         font-weight: 700;
@@ -152,34 +181,74 @@ export default function IDCardPrintable({ data }: { data: IDCardData }) {
         margin-top: 0.2mm;
       }
 
-      .ic-body {
-        flex: 1;
-        display: flex;
-        gap: 2.2mm;
-        padding: 1.6mm 2.5mm 1.2mm;
-        min-height: 0;
-        overflow: hidden;
-      }
-      .ic-photo-box {
-        width: 20mm;
-        height: 22mm;
-        border: 0.4mm solid #15274B;
-        border-radius: 1mm;
-        background: #eef2f7;
+      /* MEMBER DETAILS */
+
+      
+/* Photo and details section */
+.ic-body {
+  flex: 0 0 25mm;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  gap: 2.2mm;
+  padding: 1.5mm 2.5mm;
+  min-height: 25mm;
+  overflow: visible;
+}
+
+/* Complete portrait photo frame */
+.ic-photo-box {
+  width: 20mm;
+  height: 22mm;
+  min-width: 20mm;
+  flex: 0 0 20mm;
+  box-sizing: border-box;
+  border: 0.4mm solid #15274B;
+  border-radius: 1mm;
+  background: #eef2f7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+  margin: 0;
+  padding: 0;
+}
+
+.ic-photo-box img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  border-radius: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.ic-photo-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #eef2f7;
+  color: #94a3b8;
+  font-size: 2.2mm;
+  font-weight: 600;
+}
+
+
+      .ic-photo-empty {
+        width: 100%;
+        height: 100%;
         display: flex;
         align-items: center;
         justify-content: center;
-        flex-shrink: 0;
-        overflow: hidden;
-      }
-      .ic-photo-box img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-      }
-      .ic-photo-placeholder {
-        font-size: 2.2mm;
+        font-size: 2.5mm;
+        font-weight: 600;
         color: #94a3b8;
+        background: #f1f5f9;
         text-align: center;
       }
 
@@ -195,12 +264,14 @@ export default function IDCardPrintable({ data }: { data: IDCardData }) {
         min-width: 0;
         overflow: hidden;
       }
+
       .ic-field-row {
         display: flex;
         align-items: baseline;
         gap: 0.8mm;
         min-width: 0;
       }
+
       .ic-field-label {
         font-weight: 700;
         color: #15274B;
@@ -208,6 +279,7 @@ export default function IDCardPrintable({ data }: { data: IDCardData }) {
         min-width: 10mm;
         font-size: 2.3mm;
       }
+
       .ic-field-value {
         flex: 1;
         min-width: 0;
@@ -220,6 +292,8 @@ export default function IDCardPrintable({ data }: { data: IDCardData }) {
         font-size: 2.4mm;
       }
 
+      /* CARD BOTTOM META */
+
       .ic-meta {
         display: flex;
         justify-content: space-between;
@@ -230,29 +304,76 @@ export default function IDCardPrintable({ data }: { data: IDCardData }) {
         gap: 2mm;
         flex-shrink: 0;
       }
-      .ic-meta-left { line-height: 1.3; }
-      .ic-meta-left strong { font-weight: 800; }
+
+      .ic-meta-left {
+        line-height: 1.3;
+        min-width: 0;
+      }
+
+      .ic-meta-left strong {
+        font-weight: 800;
+      }
+
+      /* AUTHORITY SIGNATURE AND SEAL */
+
       .ic-meta-right {
         text-align: center;
         flex-shrink: 0;
+        width: 27mm;
+        min-width: 27mm;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
       }
+
       .ic-signature {
-        width: 13mm;
-        height: 6.5mm;
-        border: 0.3mm solid #94a3b8;
-        border-radius: 1mm;
+        position: relative;
+        width: 25mm;
+        height: 13mm;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 1.7mm;
-        color: #94a3b8;
-        margin-bottom: 0.4mm;
+        margin: 0 auto 0.4mm;
+        flex-shrink: 0;
       }
+
+      /* Official seal */
+
+      .ic-seal {
+        position: absolute;
+        width: 12mm;
+        height: 12mm;
+        left: 1mm;
+        top: 0.5mm;
+        z-index: 1;
+        object-fit: contain;
+      }
+
+      /* Authorized signature */
+
+      .ic-sign {
+        position: absolute;
+        width: 21mm;
+        height: 9mm;
+        right: 0;
+        top: 1.5mm;
+        z-index: 2;
+        object-fit: contain;
+      }
+
       .ic-meta-right span {
-        font-size: 2mm;
+        display: block;
+        width: 100%;
+        font-size: 1.8mm;
         font-weight: 700;
         color: #15274B;
+        white-space: nowrap;
+        text-align: center;
+        line-height: 1.3;
       }
+
+      /* FOOTER */
 
       .ic-footer {
         background: #15274B;
@@ -265,7 +386,8 @@ export default function IDCardPrintable({ data }: { data: IDCardData }) {
         flex-shrink: 0;
       }
 
-      /* ================= BACK (unchanged) ================= */
+      /* BACK SIDE */
+
       .ic-back-body {
         flex: 1;
         padding: 2mm 3mm;
@@ -273,6 +395,7 @@ export default function IDCardPrintable({ data }: { data: IDCardData }) {
         flex-direction: column;
         gap: 1.2mm;
       }
+
       .ic-back-title {
         font-size: 3mm;
         font-weight: 800;
@@ -280,6 +403,7 @@ export default function IDCardPrintable({ data }: { data: IDCardData }) {
         border-bottom: 0.4mm solid #E87B27;
         padding-bottom: 0.6mm;
       }
+
       .ic-instructions {
         margin: 0;
         padding-left: 3.5mm;
@@ -287,7 +411,11 @@ export default function IDCardPrintable({ data }: { data: IDCardData }) {
         line-height: 1.35;
         color: #0f172a;
       }
-      .ic-instructions li { margin-bottom: 0.5mm; }
+
+      .ic-instructions li {
+        margin-bottom: 0.5mm;
+      }
+
       .ic-back-contact {
         margin-top: auto;
         text-align: center;
@@ -298,16 +426,30 @@ export default function IDCardPrintable({ data }: { data: IDCardData }) {
         border-top: 0.3mm dotted #94a3b8;
         padding-top: 1mm;
       }
+
+      @media screen and (max-width: 480px) {
+        #abhm-idcard-root {
+          justify-content: flex-start;
+          overflow-x: auto;
+        }
+
+        .abhm-id-card {
+          flex-shrink: 0;
+        }
+      }
     `;
+
     document.head.appendChild(style);
+
     return () => {
-      // Keep the style — removing it would break repeated print dialogs
+      // Keep injected styles available for print dialogs.
     };
   }, []);
 
   return (
     <div id="abhm-idcard-root">
-      {/* ================= FRONT ================= */}
+      {/* FRONT SIDE */}
+
       <div className="abhm-id-card" id="abhm-id-card-front">
         <div className="ic-header">
           <div className="ic-logo">
@@ -315,44 +457,64 @@ export default function IDCardPrintable({ data }: { data: IDCardData }) {
               src="/images/logo/logo_trans.png"
               alt="ABHM"
               onError={(e) => {
-                (e.currentTarget as HTMLImageElement).style.display = "none";
+                e.currentTarget.style.display = "none";
               }}
             />
-            <span style={{ display: "none" }}>ABHM</span>
           </div>
+
           <div className="ic-header-center">
             <div className="ic-tagline">{TAGLINE}</div>
             <div className="ic-org-name">{ORG_NAME}</div>
             <div className="ic-card-title">{CARD_TITLE}</div>
           </div>
+
           <div style={{ width: "9mm", flexShrink: 0 }} />
         </div>
 
         <div className="ic-body">
           <div className="ic-photo-box">
             {data.photoUrl ? (
-              <img src={data.photoUrl} alt={data.name} />
+              <img
+                src={data.photoUrl}
+                alt={data.name}
+                onError={(e) => {
+                  const img = e.currentTarget;
+                  const parent = img.parentElement;
+                  if (parent) {
+                    img.style.display = "none";
+                    const fallback = document.createElement("div");
+                    fallback.className = "ic-photo-empty";
+                    fallback.textContent = "फोटो";
+                    parent.appendChild(fallback);
+                  }
+                }}
+              />
             ) : (
               <div className="ic-photo-placeholder">फोटो</div>
             )}
           </div>
+
           <div className="ic-fields">
             <div className="ic-field-row">
               <span className="ic-field-label">नाम :</span>
               <span className="ic-field-value">{data.name}</span>
             </div>
+
             <div className="ic-field-row">
               <span className="ic-field-label">पद :</span>
               <span className="ic-field-value">{data.designation}</span>
             </div>
+
             <div className="ic-field-row">
               <span className="ic-field-label">जिला :</span>
               <span className="ic-field-value">{data.district || "—"}</span>
             </div>
+
             <div className="ic-field-row">
               <span className="ic-field-label">प्रदेश :</span>
               <span className="ic-field-value">{data.state || "—"}</span>
             </div>
+
             <div className="ic-field-row">
               <span className="ic-field-label">मोबाइल :</span>
               <span className="ic-field-value">{data.mobile || "—"}</span>
@@ -365,13 +527,36 @@ export default function IDCardPrintable({ data }: { data: IDCardData }) {
             <div>
               पहचान पत्र क्र.: <strong>{data.cardNo}</strong>
             </div>
+
             <div>
               जारी तिथि : {data.issueDate || "—"} &nbsp;|&nbsp; वैधता :{" "}
               {data.validUntil || "—"}
             </div>
           </div>
+
+          {/* AUTHORITY SEAL + SIGNATURE */}
+
           <div className="ic-meta-right">
-            <div className="ic-signature">हस्ताक्षर</div>
+            <div className="ic-signature">
+              <img
+                src="/images/signature/seal.png"
+                alt="मुहर"
+                className="ic-seal"
+                onError={(e) => {
+                  e.currentTarget.style.display = "none";
+                }}
+              />
+
+              <img
+                src="/images/signature/signature.png"
+                alt="हस्ताक्षर"
+                className="ic-sign"
+                onError={(e) => {
+                  e.currentTarget.style.display = "none";
+                }}
+              />
+            </div>
+
             <span>अधिकृत हस्ताक्षर</span>
           </div>
         </div>
@@ -379,20 +564,24 @@ export default function IDCardPrintable({ data }: { data: IDCardData }) {
         <div className="ic-footer">{FOOTER_FRONT}</div>
       </div>
 
-      {/* ================= BACK ================= */}
+      {/* BACK SIDE */}
+
       <div className="abhm-id-card" id="abhm-id-card-back">
         <div className="ic-back-body">
           <div className="ic-back-title">महत्वपूर्ण निर्देश</div>
+
           <ol className="ic-instructions">
             {INSTRUCTIONS.map((text, i) => (
               <li key={i}>{text}</li>
             ))}
           </ol>
+
           <div className="ic-back-contact">
             <div>{ORG_NAME} • दिल्ली मुख्यालय</div>
             <div>सम्पर्क सूत्र : {CONTACT_NUMBERS}</div>
           </div>
         </div>
+
         <div className="ic-footer">{FOOTER_BACK}</div>
       </div>
     </div>

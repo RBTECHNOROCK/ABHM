@@ -14,6 +14,8 @@ interface AppointmentRow extends Record<string, unknown> {
   member?: { _id: string; name: string; memberNo?: string; email?: string; phone?: string; photoUrl?: string };
   role?: string;
   roleHi?: string;
+  customRole?: string;
+  customRoleHi?: string;
   level?: string;
   levelHi?: string;
   state?: string;
@@ -24,13 +26,60 @@ interface AppointmentRow extends Record<string, unknown> {
   endDate?: string;
   status?: "PENDING" | "ACTIVE" | "REVOKED" | "EXPIRED";
   note?: string;
+  letterNo?: string;
+  letterIssuedAt?: string;
   createdAt?: string;
+}
+
+interface RoleOption {
+  value: string;
+  label: string;
+  labelHi: string;
+}
+
+interface MemberOption {
+  _id: string;
+  name: string;
+  memberNo?: string;
+  email?: string;
 }
 
 function extractRows(response: any): AppointmentRow[] {
   if (Array.isArray(response?.data)) return response.data;
   if (Array.isArray(response?.data?.items)) return response.data.items;
+  if (Array.isArray(response?.data?.appointments)) return response.data.appointments;
   return [];
+}
+
+function normalizeMembers(res: any): MemberOption[] {
+  const d = res?.data ?? res;
+  let list: any[] = [];
+  if (Array.isArray(d)) list = d;
+  else if (Array.isArray(d?.items)) list = d.items;
+  else if (Array.isArray(d?.members)) list = d.members;
+  else if (Array.isArray(res?.items)) list = res.items;
+
+  return list
+    .map((m: any) => ({
+      _id: String(m._id ?? m.id ?? ""),
+      name: String(m.name ?? m.fullName ?? "Unnamed"),
+      memberNo: m.memberNo ?? m.memberNumber,
+      email: m.email,
+    }))
+    .filter((m) => m._id);
+}
+
+function roleDisplay(row: AppointmentRow): { en: string; hi: string } {
+  if (row.role === "OTHER") {
+    return {
+      en: String(row.customRole ?? ""),
+      hi: String(row.customRoleHi ?? row.customRole ?? ""),
+    };
+  }
+  return {
+    en: String(row.role ?? ""),
+    hi: String(row.roleHi ?? row.role ?? ""),
+  };
 }
 
 const columns: Column<AppointmentRow>[] = [
@@ -62,14 +111,20 @@ const columns: Column<AppointmentRow>[] = [
   {
     key: "role",
     header: "Role",
-    render: (row) => (
-      <div>
-        <div>{String(row.roleHi || row.role || "")}</div>
-        <div style={{ fontSize: 11, color: "var(--muted)" }}>
-          {String(row.role ?? "")}
+    render: (row) => {
+      const { en, hi } = roleDisplay(row);
+      return (
+        <div>
+          <div>{hi || en || "—"}</div>
+          {en && (
+            <div style={{ fontSize: 11, color: "var(--muted)" }}>{en}</div>
+          )}
+          {row.role === "OTHER" && (
+            <div style={{ fontSize: 10, color: "var(--muted)" }}>custom</div>
+          )}
         </div>
-      </div>
-    ),
+      );
+    },
   },
   {
     key: "level",
@@ -156,7 +211,7 @@ export default function AppointmentsPage() {
     const id = String(row._id ?? row.id ?? "");
     if (!id) return;
     const reason = window.prompt("Revocation reason (optional):", "");
-    if (reason === null) return; // cancelled
+    if (reason === null) return;
     setBusyId(id);
     try {
       await api.patch(`/admin/appointments/${id}/revoke`, { reason });
@@ -202,7 +257,7 @@ export default function AppointmentsPage() {
                 className="admin-btn admin-btn-success"
                 disabled={busy}
                 onClick={() => handleApprove(row)}
-                title="Approve — unlocks member's ID card"
+                title="Approve — unlocks member's ID card and issues letter"
                 style={{ padding: "4px 8px", fontSize: 11 }}
               >
                 <CheckCircle size={13} /> Approve
@@ -249,7 +304,7 @@ export default function AppointmentsPage() {
     <div className="admin-page">
       <PageHeader
         title="Appointments"
-        description="Assign roles to members. Approved appointments unlock the member's ID card."
+        description="Assign roles to members. Approved appointments unlock the member's ID card and generate an appointment letter."
       />
 
       {error && (
@@ -316,6 +371,8 @@ function AppointmentFormModal({
   );
   const [role, setRole] = useState(String(initial?.role ?? ""));
   const [roleHi, setRoleHi] = useState(String(initial?.roleHi ?? ""));
+  const [customRole, setCustomRole] = useState(String(initial?.customRole ?? ""));
+  const [customRoleHi, setCustomRoleHi] = useState(String(initial?.customRoleHi ?? ""));
   const [level, setLevel] = useState(String(initial?.level ?? "District"));
   const [levelHi, setLevelHi] = useState(String(initial?.levelHi ?? ""));
   const [state, setState] = useState(String(initial?.state ?? ""));
@@ -330,41 +387,88 @@ function AppointmentFormModal({
   );
   const [note, setNote] = useState(String(initial?.note ?? ""));
 
-  const [members, setMembers] = useState<
-    Array<{ _id: string; name: string; memberNo?: string; email?: string }>
-  >([]);
+  const [roleOptions, setRoleOptions] = useState<RoleOption[]>([]);
+  const [members, setMembers] = useState<MemberOption[]>([]);
+  const [membersLoading, setMembersLoading] = useState(false);
+  const [membersError, setMembersError] = useState<string | null>(null);
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Load role options (for the dropdown)
   useEffect(() => {
-    fetch(
-      `${
-        process.env.NEXT_PUBLIC_API_URL || "https://api.abhmbharat.com/api/v1"
-      }/admin/members/list`,
-      { credentials: "include" }
-    )
-      .then((r) => r.json())
-      .then((payload) => {
-        if (payload?.success && Array.isArray(payload.data)) {
-          setMembers(payload.data);
-        }
+    api
+      .get<unknown>("/admin/appointments/roles")
+      .then((r: any) => {
+        const list = r?.data?.data ?? r?.data ?? [];
+        if (Array.isArray(list)) setRoleOptions(list);
       })
       .catch(() => {});
   }, []);
 
+  // Load members — uses api client (Bearer auth) and normalizes every shape
+  useEffect(() => {
+    if (mode !== "create") return;
+
+    let cancelled = false;
+    setMembersLoading(true);
+    setMembersError(null);
+
+    api
+      .get<unknown>("/admin/members/list")
+      .then((res) => {
+        if (cancelled) return;
+        setMembers(normalizeMembers(res));
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setMembersError(
+          err instanceof ApiError ? err.message : "Unable to load members."
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setMembersLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [mode]);
+
+  // When a fixed role is picked, sync roleHi to its Hindi label
+  useEffect(() => {
+    if (role === "OTHER" || !role) return;
+    const opt = roleOptions.find((o) => o.value === role);
+    if (opt) {
+      setRoleHi(opt.labelHi);
+    }
+  }, [role, roleOptions]);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!memberId || !role.trim()) {
-      setError("Member and Role are required.");
+    if (!memberId && mode === "create") {
+      setError("Member is required.");
+      return;
+    }
+    if (!role.trim()) {
+      setError("Role is required.");
+      return;
+    }
+    if (role === "OTHER" && !customRole.trim()) {
+      setError("Please enter a custom role.");
       return;
     }
     setSaving(true);
     setError(null);
 
+    const selected = roleOptions.find((o) => o.value === role);
+
     const payload: Record<string, unknown> = {
       role,
-      roleHi,
+      roleHi: role === "OTHER" ? "" : selected?.labelHi || roleHi,
+      customRole: role === "OTHER" ? customRole.trim() : undefined,
+      customRoleHi:
+        role === "OTHER" ? (customRoleHi.trim() || customRole.trim()) : undefined,
       level,
       levelHi,
       state,
@@ -410,14 +514,32 @@ function AppointmentFormModal({
               <label className="admin-form-label" htmlFor="memberId">
                 Member *
               </label>
+
+              {membersLoading && (
+                <p className="admin-form-help">Loading members…</p>
+              )}
+              {membersError && (
+                <p className="admin-form-error" role="alert">{membersError}</p>
+              )}
+              {!membersLoading && !membersError && members.length === 0 && (
+                <p className="admin-form-error" role="alert">
+                  No members found.
+                </p>
+              )}
+
               <select
                 id="memberId"
                 className="admin-form-select"
                 value={memberId}
                 onChange={(e) => setMemberId(e.target.value)}
                 required
+                disabled={membersLoading || members.length === 0}
               >
-                <option value="">— Select a member —</option>
+                <option value="">
+                  {members.length === 0
+                    ? "— No members available —"
+                    : "— Select a member —"}
+                </option>
                 {members.map((m) => (
                   <option key={m._id} value={m._id}>
                     {m.name}
@@ -431,29 +553,56 @@ function AppointmentFormModal({
 
           <div className="admin-form-group">
             <label className="admin-form-label" htmlFor="role">
-              Role (English) *
+              Role *
             </label>
-            <input
+            <select
               id="role"
-              className="admin-form-input"
+              className="admin-form-select"
               value={role}
               onChange={(e) => setRole(e.target.value)}
-              placeholder="District Coordinator"
               required
-            />
+            >
+              <option value="">— Select a role —</option>
+              {roleOptions.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label} — {o.labelHi}
+                </option>
+              ))}
+            </select>
+            <p className="admin-form-help">
+              Pick a standard role, or choose <strong>Other</strong> to type a custom role.
+            </p>
           </div>
-          <div className="admin-form-group">
-            <label className="admin-form-label" htmlFor="roleHi">
-              Role (Hindi)
-            </label>
-            <input
-              id="roleHi"
-              className="admin-form-input"
-              value={roleHi}
-              onChange={(e) => setRoleHi(e.target.value)}
-              placeholder="जिला संयोजक"
-            />
-          </div>
+
+          {role === "OTHER" && (
+            <>
+              <div className="admin-form-group">
+                <label className="admin-form-label" htmlFor="customRole">
+                  Custom role (English) *
+                </label>
+                <input
+                  id="customRole"
+                  className="admin-form-input"
+                  value={customRole}
+                  onChange={(e) => setCustomRole(e.target.value)}
+                  placeholder="e.g. Media In-charge"
+                  required
+                />
+              </div>
+              <div className="admin-form-group">
+                <label className="admin-form-label" htmlFor="customRoleHi">
+                  Custom role (Hindi)
+                </label>
+                <input
+                  id="customRoleHi"
+                  className="admin-form-input"
+                  value={customRoleHi}
+                  onChange={(e) => setCustomRoleHi(e.target.value)}
+                  placeholder="e.g. मीडिया प्रभारी"
+                />
+              </div>
+            </>
+          )}
 
           <div className="admin-form-group">
             <label className="admin-form-label" htmlFor="level">
@@ -576,7 +725,8 @@ function AppointmentFormModal({
           {mode === "create" && (
             <p className="admin-form-help">
               The appointment will be created in <strong>PENDING</strong> status.
-              Approve it from the list to unlock the member's ID card.
+              Approve it from the list to unlock the member's ID card and issue the
+              appointment letter.
             </p>
           )}
 

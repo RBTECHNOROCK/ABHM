@@ -67,7 +67,7 @@ const groups: NavGroup[] = [
     links: [
       { label: "Membership Plans", href: "/admin/membership-plans", icon: CreditCard },
       { label: "Donations", href: "/admin/donations", icon: HandCoins },
-      { label: "Users", href: "/admin/users", icon: UserCog, disabled: true },
+      { label: "Users", href: "/admin/users", icon: UserCog },
     ],
   },
 ];
